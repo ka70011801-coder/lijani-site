@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>إعادة تعيين كلمة المرور</title><meta name="robots" content="noindex">
+<link rel="stylesheet" href="/style.css">
+<style>input{width:100%;box-sizing:border-box;padding:12px;margin:6px 0;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:inherit;direction:ltr}button{margin-top:10px;padding:12px 20px;border:0;border-radius:12px;background:var(--acc);color:#fff;font:inherit;cursor:pointer;width:100%}.err{color:#d33}.ok{color:#198754}</style></head><body><main>
+<nav><a href="/">تصحيح لجاني</a><a href="/privacy.html">سياسة الخصوصية</a></nav>
+
+<div class="card" id="form" hidden><h1>كلمة مرور جديدة</h1>
+<p class="mut">اكتب كلمة المرور الجديدة (٦ أحرف فأكثر).</p>
+<input id="p1" type="password" placeholder="كلمة المرور الجديدة" autocomplete="new-password">
+<input id="p2" type="password" placeholder="أعد كتابة كلمة المرور" autocomplete="new-password">
+<label class="mut"><input id="sp" type="checkbox" style="width:auto;margin:0 0 0 6px"> إظهار كلمة المرور</label>
+<button id="go">حفظ كلمة المرور</button>
+<p id="msg"></p></div>
+
+<div class="card" id="done" hidden><h1>تم تغيير كلمة المرور ✅</h1>
+<p>ارجع الآن إلى تطبيق «تصحيح لجاني» وسجّل الدخول بكلمة المرور الجديدة.</p></div>
+
+<div class="card" id="bad" hidden><h1>الرابط غير صالح ⚠️</h1>
+<p>الرابط منتهي الصلاحية أو سبق استخدامه. ارجع إلى التطبيق واضغط «نسيت كلمة المرور؟» لإرسال رابط جديد، وافتحه مرة واحدة فقط.</p></div>
+
+<script>
+(function(){
+var URL_='https://btfivowxawsxvjjptjug.supabase.co',KEY='sb_publishable_fbB82BEPTXL57ywzq6DPzA_s0g9nUxq';
+var $=function(i){return document.getElementById(i)},tok='';
+try{var p=new URLSearchParams((location.hash||'').replace(/^#/,'')+'&'+(location.search||'').replace(/^\?/,''));
+tok=p.get('access_token')||'';var bad=p.get('error')||p.get('error_code');
+if(location.hash||location.search)history.replaceState(null,'',location.pathname);
+if(tok&&!bad)$('form').hidden=false;else $('bad').hidden=false;}catch(e){$('bad').hidden=false}
+$('sp').onchange=function(){var t=$('sp').checked?'text':'password';$('p1').type=t;$('p2').type=t};
+function say(t,bad){var m=$('msg');m.className=bad?'err':'ok';m.textContent=t}
+$('go').onclick=function(){
+ var a=$('p1').value,b=$('p2').value;
+ if(a.length<6)return say('كلمة المرور أقل من ٦ أحرف',1);
+ if(a!==b)return say('كلمتا المرور غير متطابقتين',1);
+ $('go').disabled=true;say('جارٍ الحفظ…');
+ fetch(URL_+'/auth/v1/user',{method:'PUT',headers:{apikey:KEY,Authorization:'Bearer '+tok,'Content-Type':'application/json'},body:JSON.stringify({password:a})})
+ .then(function(r){return r.json().then(function(j){return{ok:r.ok,j:j}})})
+ .then(function(x){if(!x.ok){$('go').disabled=false;var m=(x.j&&(x.j.msg||x.j.message||x.j.error_description))||'';
+   if(/same|different/i.test(m))m='كلمة المرور الجديدة يجب أن تختلف عن القديمة';else if(/weak|short|least/i.test(m))m='كلمة المرور ضعيفة، اختر كلمة أقوى';else if(!m||/expired|invalid|jwt/i.test(m))m='الرابط منتهي الصلاحية، اطلب رابطًا جديدًا من التطبيق';
+   return say(m,1)}
+  $('form').hidden=true;$('done').hidden=false;})
+ .catch(function(){$('go').disabled=false;say('تعذّر الاتصال، حاول مرة أخرى',1)});
+};
+})();
+</script>
+<p class="mut">للتواصل: <a href="mailto:support@lijani.org">support@lijani.org</a></p>
+</main></body></html>
