@@ -5,8 +5,19 @@
 <link rel="stylesheet" href="/style.css"></head><body><main>
 <nav><a href="/">تصحيح لجاني</a><a href="/privacy.html">سياسة الخصوصية</a></nav>
 
-<div class="card"><h1>تم تفعيل حسابك ✅</h1>
+<div class="card" id="ok"><h1>تم تفعيل حسابك ✅</h1>
 <p>شكرًا لك. ارجع الآن إلى تطبيق «تصحيح لجاني» وسجّل الدخول بالبريد الإلكتروني وكلمة المرور.</p>
 <p class="mut">إن لم تكن أنت من أنشأ الحساب فتجاهل هذه الصفحة، وراسلنا على support@lijani.org.</p></div>
+<div class="card" id="bad" hidden><h1>تعذّر تفعيل الرابط ⚠️</h1>
+<p>الرابط منتهي الصلاحية أو سبق استخدامه. جرّب تسجيل الدخول من التطبيق، فقد يكون حسابك فُعِّل بالفعل. وإن لم يعمل فأنشئ الحساب من جديد وافتح رابط التفعيل الجديد مرة واحدة فقط.</p>
+<p class="mut">إن استمرت المشكلة راسلنا على support@lijani.org.</p></div>
+<script>
+(function(){try{
+var p=new URLSearchParams((location.hash||'').replace(/^#/,'')+'&'+(location.search||'').replace(/^\?/,''));
+if(p.get('error')||p.get('error_code')||p.get('error_description')){
+document.getElementById('ok').hidden=true;document.getElementById('bad').hidden=false;}
+if(location.hash||location.search){history.replaceState(null,'',location.pathname);}
+}catch(e){}})();
+</script>
 <p class="mut">للتواصل: <a href="mailto:support@lijani.org">support@lijani.org</a></p>
 </main></body></html>
