@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>الاشتراك السنوي — تصحيح لجاني</title>
+<meta name="description" content="اشتراك سنوي في تصحيح لجاني: باقة المعلم، باقة المدرسة، أو الباقة الشاملة.">
+<style>
+:root{--bg:#f4f6fb;--card:#fff;--ink:#1c2333;--mut:#6b7488;--pri:#1d6b57;--pri2:#e3f3ee;--line:#dfe4ee;--ok:#1a7f4b;--okbg:#e5f6ec;--bad:#b3261e}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Segoe UI",Tahoma,Arial,sans-serif;line-height:1.8}
+header{background:var(--pri);color:#fff;padding:22px 16px;text-align:center}
+header h1{margin:0;font-size:22px}
+header p{margin:4px 0 0;opacity:.9;font-size:15px}
+main{max-width:560px;margin:0 auto;padding:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+.plan{text-align:center;border:2px solid var(--pri)}
+.po{display:flex;align-items:center;gap:10px;border:2px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0;cursor:pointer}
+.po.on{border-color:var(--pri);background:var(--pri2)}
+.po input{width:20px;height:20px;margin:0}
+.po b{flex:1}
+.po span.pp{font-weight:700;color:var(--pri);font-size:18px}
+.price{font-size:44px;font-weight:700;color:var(--pri);line-height:1.2}
+.price small{font-size:18px;color:var(--mut);font-weight:400}
+ul.feat{list-style:none;padding:0;margin:10px 0 0;text-align:right}
+ul.feat li{padding:4px 0}
+ul.feat li:before{content:"✓ ";color:var(--ok);font-weight:700}
+h2{font-size:17px;margin:0 0 8px}
+ol{padding-right:20px;margin:0}
+ol li{margin-bottom:6px}
+label{display:block;font-weight:600;margin:8px 0 4px}
+input{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;font-size:16px;font-family:inherit}
+button,a.btn{display:block;width:100%;margin-top:12px;padding:13px;border:0;border-radius:10px;background:var(--pri);color:#fff;font-size:17px;font-weight:600;text-align:center;text-decoration:none;cursor:pointer;font-family:inherit}
+button.sec,a.sec{background:var(--pri2);color:var(--pri)}
+.note{color:var(--mut);font-size:14px}
+#err{color:var(--bad);margin-top:8px;font-size:15px}
+#done{display:none}
+.bank{background:var(--pri2);border-radius:10px;padding:12px;margin-top:10px;direction:rtl}
+.bank div{margin:3px 0}
+.bank b{user-select:all}
+button.cp{display:inline-block;width:auto;margin:0;padding:6px 14px;font-size:14px;background:#fff;color:var(--pri);border:1px solid var(--pri)}
+.bank .row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:8px 0}
+.bank .row span{color:var(--mut);font-size:14px;flex:1 0 100%}
+.bank .row b{flex:1;font-size:17px;word-break:break-all}
+footer{max-width:560px;margin:0 auto;padding:6px 16px 28px;color:var(--mut);font-size:13px;text-align:center}
+footer a{color:var(--pri)}
+</style>
+</head>
+<body>
+<header>
+  <h1>تصحيح لجاني</h1>
+  <p>الاشتراك السنوي — اختر باقتك</p>
+</header>
+<main>
+
+  <div class="card">
+    <h2>اختر الباقة</h2>
+    <div id="plans"><p class="note">جارٍ تحميل الباقات…</p></div>
+    <label for="cd">كود الخصم <span class="note">(اختياري)</span></label>
+    <div style="display:flex;gap:8px"><input id="cd" autocomplete="off" placeholder="اكتب الكود" dir="ltr" style="flex:1"><button type="button" id="cdb" class="sec" style="width:auto;margin:0;padding:0 18px">تطبيق</button></div>
+    <div id="cdm" class="note" style="margin-top:6px"></div>
+    <div class="plan" style="margin-top:12px;padding:10px;border-radius:12px">
+      <div class="price"><span id="p_final">—</span> <small>ريالًا / سنة</small></div>
+      <div id="p_old" class="note"></div>
+    </div>
+    <ul class="feat" id="feat"></ul>
+  </div>
+
+  <div class="card">
+    <h2>١) سجّل في التطبيق</h2>
+    <p style="margin:0">حمّل «تصحيح لجاني» وأنشئ حسابًا بإيميلك. <b>التفعيل يكون على هذا الإيميل</b>، فاحتفظ به.</p>
+  </div>
+
+  <div class="card">
+    <h2>٢) حوّل المبلغ</h2>
+    <div class="bank">
+      <div class="row"><span>البنك</span><b id="v_bank">مصرف الراجحي</b><button type="button" class="cp" data-t="v_bank">نسخ</button></div>
+      <div class="row"><span>اسم صاحب الحساب</span><b id="v_holder">سعد حميد فقير الريشي</b><button type="button" class="cp" data-t="v_holder">نسخ</button></div>
+      <div class="row"><span>رقم الآيبان</span><b id="v_iban" dir="ltr">SA95 8000 0563 6080 1006 3120</b><button type="button" class="cp" data-t="v_iban">نسخ</button></div>
+      <div class="row"><span>المبلغ</span><b id="v_amt">—</b><button type="button" class="cp" data-t="v_amt">نسخ</button></div>
+    </div>
+    <p class="note">اكتب في وصف الحوالة: «اشتراك لجاني» + اسمك إن أمكن. تأكد من اسم صاحب الحساب قبل التأكيد.</p>
+  </div>
+
+  <div class="card" id="formCard">
+    <h2>٣) أرسل الإيصال بعد التحويل</h2>
+    <form id="f" novalidate>
+      <label for="e">الإيميل المسجّل في التطبيق <span class="note">(مطلوب)</span></label>
+      <input id="e" name="e" type="email" autocomplete="off" placeholder="name@gmail.com" dir="ltr">
+      <label for="p">جوالك <span class="note">(اختياري، لنرد عليك)</span></label>
+      <input id="p" name="p" inputmode="tel" autocomplete="off" placeholder="05xxxxxxxx" dir="ltr">
+      <div id="err"></div>
+      <button type="button" id="wa">إرسال عبر واتساب</button>
+      <button type="button" id="ml" class="sec">إرسال عبر الإيميل</button>
+    </form>
+    <p class="note">ستفتح رسالة جاهزة؛ <b>أرفق فيها صورة إيصال التحويل</b> ثم اضغط إرسال. عند الإرسال يصلنا طلبك أيضًا في لوحة الإدارة، ونفعّل اشتراكك بعد التحقق من وصول الحوالة ونرسل لك تأكيدًا.</p>
+  </div>
+
+</main>
+<footer>
+  تطبيق «تصحيح لجاني» تطبيق مستقل، وليس تابعًا لأي جهة حكومية.<br>
+  <a href="/privacy.html">سياسة الخصوصية</a> · <a href="mailto:support@lijani.org">support@lijani.org</a>
+</footer>
+
+<script>
+/* ===== إعدادات المالك ===== */
+var OWNER_WHATSAPP = "966555086263";
+var OWNER_EMAIL    = "support@lijani.org";
+var SB_URL = "https://btfivowxawsxvjjptjug.supabase.co";
+var SB_KEY = "sb_publishable_fbB82BEPTXL57ywzq6DPzA_s0g9nUxq"; /* مفتاح عام مخصص للنشر */
+/* ========================= */
+(function(){
+  var $=function(id){return document.getElementById(id)};
+  var AR='٠١٢٣٤٥٦٧٨٩';
+  function digits(s){return String(s).replace(/[٠-٩]/g,function(d){return AR.indexOf(d)}).replace(/\D/g,'')}
+  function normPhone(s){var d=digits(s);if(d.indexOf('00')===0)d=d.slice(2);if(d.indexOf('0')===0&&d.length===10)d='966'+d.slice(1);else if(d.length===9&&d.charAt(0)==='5')d='966'+d;return /^9665\d{8}$/.test(d)?d:''}
+  function isEmail(s){return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(s)}
+
+  /* نسخ */
+  document.querySelectorAll('button.cp').forEach(function(btn){
+    btn.addEventListener('click',function(){
+      var el=$(btn.getAttribute('data-t')),t=el.textContent.trim();
+      if(btn.getAttribute('data-t')==='v_iban')t=t.replace(/\s+/g,'');
+      var ok=function(){var o=btn.textContent;btn.textContent='تم النسخ ✓';setTimeout(function(){btn.textContent=o},1500)};
+      if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(t).then(ok,function(){fb(t,ok)})}else fb(t,ok);
+    });
+  });
+  function fb(t,ok){var x=document.createElement('textarea');x.value=t;x.style.position='fixed';x.style.opacity='0';document.body.appendChild(x);x.select();try{document.execCommand('copy');ok()}catch(e){}document.body.removeChild(x)}
+
+  var PLANS=[{id:'t30',name:'باقة المعلم',scope:'teacher',price:30},{id:'s30',name:'باقة المدرسة',scope:'school',price:30},{id:'a55',name:'الباقة الشاملة (معلم + مدرسة)',scope:'all',price:55}];
+  var FEATS={teacher:['إنشاء نماذج الاختبارات وتصحيحها بكاميرا الجوال','جميع المواد والمراحل المتوفرة في التطبيق','نماذج غير محدودة طوال السنة'],school:['وضع المدرسة: اللجان وأرقام الجلوس وكروت الإجابة','ملصقات الطاولات وكشوف المناداة ونماذج الاختبارات','حقيبة الاختبارات وملفاتها الجاهزة'],all:['كل مزايا باقة المعلم','كل مزايا باقة المدرسة','التحديثات والمواد الجديدة خلال مدة الاشتراك']};
+  var cur='a55',quote=null;
+  function rpc(n,a){return fetch(SB_URL+'/rest/v1/rpc/'+n,{method:'POST',headers:{'Content-Type':'application/json',apikey:SB_KEY,Authorization:'Bearer '+SB_KEY},body:JSON.stringify(a)}).then(function(r){return r.json()})}
+  function planOf(id){for(var i=0;i<PLANS.length;i++)if(PLANS[i].id===id)return PLANS[i];return PLANS[0]}
+  function fmt(n){n=Math.round(n*100)/100;return String(n)}
+  function paint(){
+    var h='';PLANS.forEach(function(p){h+='<label class="po'+(p.id===cur?' on':'')+'"><input type="radio" name="pl" value="'+p.id+'"'+(p.id===cur?' checked':'')+'><b>'+p.name+'</b><span class="pp">'+fmt(p.price)+' ر.س</span></label>'});
+    $('plans').innerHTML=h;
+    [].forEach.call(document.querySelectorAll('input[name=pl]'),function(r){r.addEventListener('change',function(){cur=r.value;quote=null;paint();if($('cd').value.trim())applyCode()})});
+    var f=FEATS[planOf(cur).scope]||[];$('feat').innerHTML=f.map(function(x){return '<li>'+x+'</li>'}).join('');
+    price();
+  }
+  function price(){
+    var p=planOf(cur),fin=p.price,old='';
+    if(quote&&quote.code_ok&&quote.plan===cur){fin=quote.price;old='السعر قبل الخصم '+fmt(p.price)+' ر.س — خصم '+quote.percent+'٪'}
+    $('p_final').textContent=fmt(fin);$('p_old').textContent=old;$('v_amt').textContent=fmt(fin);
+  }
+  function applyCode(){
+    var c=$('cd').value.trim(),m=$('cdm');quote=null;
+    if(!c){m.textContent='';m.style.color='';price();return}
+    m.textContent='جارٍ التحقق…';
+    rpc('quote_price',{p_plan:cur,p_code:c}).then(function(q){
+      if(q&&q.ok&&q.code_ok){quote=q;m.style.color='var(--ok)';m.textContent='✓ تم تطبيق الكود: خصم '+q.percent+'٪'}
+      else{m.style.color='var(--bad)';m.textContent='الكود غير صالح أو منتهٍ'}
+      price();
+    }).catch(function(){m.style.color='var(--bad)';m.textContent='تعذّر التحقق من الكود الآن'});
+  }
+  $('cdb').addEventListener('click',applyCode);
+  $('cd').addEventListener('change',applyCode);
+  paint();
+  fetch(SB_URL+'/rest/v1/plans?active=eq.true&scope=in.(teacher,school,all)&order=sort&select=id,name,scope,price',{headers:{apikey:SB_KEY,Authorization:'Bearer '+SB_KEY}}).then(function(r){return r.json()}).then(function(a){
+    if(a&&a.length&&a[0].id){PLANS=a.map(function(x){return{id:x.id,name:x.name,scope:x.scope,price:+x.price}});if(!PLANS.some(function(x){return x.id===cur}))cur=PLANS[PLANS.length-1].id;paint()}
+  }).catch(function(){});
+
+  function build(){
+    var err=$('err');err.textContent='';
+    var e=$('e').value.trim(),p=$('p').value.trim();
+    if(!isEmail(e)){err.textContent='اكتب الإيميل المسجّل في التطبيق بشكل صحيح.';return null}
+    var ph=p?normPhone(p):'';
+    if(p&&!ph){err.textContent='رقم الجوال غير صحيح (مثل 05xxxxxxxx) أو اتركه فارغًا.';return null}
+    var pl=planOf(cur),code=(quote&&quote.code_ok&&quote.plan===cur)?quote.code:'',amt=code?quote.price:pl.price;
+    var L=['السلام عليكم، حوّلت '+fmt(amt)+' ريالًا لاشتراك تصحيح لجاني السنوي — '+pl.name+'.','الإيميل المسجّل في التطبيق: '+e];
+    if(code)L.push('كود الخصم: '+code);
+    if(ph)L.push('جوالي: 0'+ph.slice(3));
+    L.push('أرفقت إيصال التحويل. أرجو تفعيل الاشتراك.');
+    try{fetch(SB_URL+'/rest/v1/rpc/submit_sub_request',{method:'POST',keepalive:true,headers:{'Content-Type':'application/json',apikey:SB_KEY,Authorization:'Bearer '+SB_KEY},body:JSON.stringify({p_email:e,p_phone:ph?'0'+ph.slice(3):null,p_plan:cur,p_code:code||null})}).catch(function(){})}catch(x){}
+    return L.join('\n');
+  }
+  $('wa').addEventListener('click',function(){var t=build();if(!t)return;window.open('https://wa.me/'+OWNER_WHATSAPP+'?text='+encodeURIComponent(t),'_blank','noopener')});
+  $('ml').addEventListener('click',function(){var t=build();if(!t)return;location.href='mailto:'+OWNER_EMAIL+'?subject='+encodeURIComponent('إيصال اشتراك سنوي — تصحيح لجاني')+'&body='+encodeURIComponent(t)});
+})();
+</script>
+</body>
+</html>
