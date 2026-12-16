@@ -611,8 +611,9 @@ html,body{max-width:100vw;overflow-x:hidden}
       <p class="sub" style="margin:2px 0">الالتقاط المتتابع: تبقى الكاميرا مفتوحة وتلتقط ورقة بعد أخرى وتُقرأ تلقائيًا، ثم تضغط «إنهاء». أو <label for="fCam" style="color:var(--pri);text-decoration:underline;cursor:pointer">صوّر ورقة واحدة بكاميرا الجهاز</label>.</p>
       <input type="file" id="fCam" accept="image/*" capture="environment" hidden onchange="onFiles(this.files);this.value=''">
       <input type="file" id="fGal" accept="image/*,application/pdf,.pdf" multiple hidden onchange="onFiles(this.files);this.value=''">
+      <div id="scanWatch"></div>
       <p class="sub">صوّر الصفحة الأولى (التي فيها دوائر التظليل) كاملة بحيث تظهر المربعات السوداء الأربعة في الزوايا، على سطح مستوٍ وإضاءة جيدة. يمكن اختيار عدة صور دفعة واحدة.</p>
-      <div class="bar"><button class="btn sec" onclick="backup()">نسخة احتياطية للاختبار</button><label class="btn sec" for="fImp">استيراد نسخة</label></div>
+      <div class="bar"><button class="btn sec" onclick="backup()">💾 حفظ المادة على الكمبيوتر</button><button class="btn sec" onclick="archiveExam()">💾 حفظ ثم إزالتها من التطبيق</button><label class="btn sec" for="fImp">📂 استعادة مادة محفوظة</label></div>
       <input type="file" id="fImp" accept=".json,application/json" multiple hidden onchange="importExam(this.files);this.value=''">
     </div>
     <div id="reviews"></div>
@@ -52174,6 +52175,8 @@ async function scanImage(src,ex,N,hint){
 let curCode=null,pend=0;
 function drawScan(){
   try{drawPend()}catch(e){}
+  try{drawSto()}catch(e){}
+  try{drawWatch()}catch(e){}
   setTimeout(()=>{try{drawKeyBar()}catch(e){}},0);
   const all=allExams(),codes=Object.keys(all).sort((a,b)=>(all[b].ts||0)-(all[a].ts||0));
   const sel=$('scanExam');
@@ -52185,6 +52188,47 @@ function drawScan(){
 }
 function pickExam(c){curCode=c;$('reviews').innerHTML='';drawKeyBar();drawResults()}
 const curExam=()=>allExams()[curCode]||null;
+/* ===== ربط الماسح: مراقبة مجلد المسح وقراءة الأوراق تلقائيًا (Chrome / Edge على الكمبيوتر) ===== */
+const SCW={h:null,on:false,seen:new Set(),pend:{},t:null,busy:false,n:0,msg:'',old:false,saved:null,loaded:false};
+const SCW_OK=()=>!!window.showDirectoryPicker&&!window.ReactNativeWebView;
+const scwKey=f=>f.name+'|'+f.size+'|'+f.lastModified;
+async function scwList(){const out=[];for await(const [nm,en] of SCW.h.entries()){if(en.kind!=='file'||!/\.(jpe?g|png|pdf|webp|bmp)$/i.test(nm))continue;try{out.push(await en.getFile())}catch(e){}}return out}
+async function scwTick(){
+  if(!SCW.on||SCW.busy)return;SCW.busy=true;
+  try{
+    const files=await scwList(),ready=[];
+    for(const f of files){const k=scwKey(f);if(SCW.seen.has(k))continue;if(SCW.pend[f.name]===k)ready.push(f);else SCW.pend[f.name]=k}
+    if(ready.length&&!curExam()){SCW.msg='اختر اختبارًا أولًا، فالأوراق الجديدة بانتظارك.'}
+    else if(ready.length){
+      SCW.msg='';ready.sort((a,b)=>a.lastModified-b.lastModified);
+      for(const f of ready){SCW.seen.add(scwKey(f));delete SCW.pend[f.name];await onFiles([f]);SCW.n++}
+    }
+  }catch(e){SCW.msg='تعذّرت قراءة المجلد: '+(e&&e.message||e)}
+  SCW.busy=false;drawWatch()}
+async function scwStart(resume){
+  try{
+    let h=null;
+    if(resume&&SCW.saved){h=SCW.saved;if((await h.requestPermission({mode:'read'}))!=='granted'){SCW.msg='لم يُمنح إذن قراءة المجلد.';drawWatch();return}}
+    else h=await window.showDirectoryPicker({id:'lj-scan',mode:'read'});
+    SCW.h=h;SCW.saved=h;try{await IDB.put('__scandir',h)}catch(e){}
+    SCW.seen=new Set();SCW.pend={};
+    if(!SCW.old){for(const f of await scwList())SCW.seen.add(scwKey(f))}
+    SCW.on=true;SCW.n=0;SCW.msg='';clearInterval(SCW.t);SCW.t=setInterval(scwTick,2500);drawWatch()
+  }catch(e){if(!(e&&e.name==='AbortError'))SCW.msg='تعذّر فتح المجلد: '+(e&&e.message||e);drawWatch()}}
+function scwStop(){SCW.on=false;clearInterval(SCW.t);drawWatch()}
+function drawWatch(){
+  const box=document.getElementById('scanWatch');if(!box||window.ReactNativeWebView)return;
+  if(!SCW.loaded){SCW.loaded=true;IDB.get('__scandir').then(h=>{if(h&&h.kind==='directory'){SCW.saved=h;drawWatch()}}).catch(()=>{})}
+  if(!SCW_OK()){box.innerHTML='<p class="sub" style="margin:6px 0">ربط الماسح بمجلد المسح يعمل في متصفح Chrome أو Edge على الكمبيوتر.</p>';return}
+  if(SCW.on){
+    box.innerHTML='<div class="state ok" style="margin:6px 0"><b>🖨 الماسح مرتبط: مراقبة المجلد «'+esc(SCW.h.name)+'»</b><p style="margin:2px 0">قُرئت '+SCW.n+' ورقة في هذه الجلسة. ضع الأوراق في الماسح وستُقرأ تلقائيًا فور حفظها في المجلد.'+(SCW.msg?' <b style="color:var(--bad)">'+esc(SCW.msg)+'</b>':'')+'</p><button type="button" class="btn sec sm" id="scwStop">إيقاف المراقبة</button></div>';
+    box.querySelector('#scwStop').onclick=scwStop;return}
+  box.innerHTML='<div style="margin:6px 0"><div class="bar"><button type="button" class="btn grow" id="scwGo">🖨 ربط الماسح (اختيار مجلد المسح)</button>'+(SCW.saved?'<button type="button" class="btn sec" id="scwRe">استئناف: '+esc(SCW.saved.name)+'</button>':'')+'</div>'
+    +'<label class="sub" style="display:block;margin:4px 0"><input type="checkbox" id="scwOld" '+(SCW.old?'checked':'')+'> اقرأ أيضًا الملفات الموجودة الآن في المجلد</label>'
+    +'<p class="sub" style="margin:2px 0">اضبط الماسح (USB أو واي فاي) ليحفظ المسح في مجلد واحد على هذا الكمبيوتر، ثم اختر هذا المجلد هنا. يعمل مع «Windows Scan» وبرامج الشركات (HP وEpson وCanon وغيرها) وخيار «المسح إلى مجلد» في الماسحات الشبكية. الصيغ المقبولة: JPG وPNG وPDF.</p>'+(SCW.msg?'<p class="sub" style="color:var(--bad);margin:2px 0">'+esc(SCW.msg)+'</p>':'')+'</div>';
+  box.querySelector('#scwGo').onclick=()=>{SCW.old=box.querySelector('#scwOld').checked;scwStart(false)};
+  const r=box.querySelector('#scwRe');if(r)r.onclick=()=>{SCW.old=box.querySelector('#scwOld').checked;scwStart(true)};
+  box.querySelector('#scwOld').onchange=e=>{SCW.old=e.target.checked}}
 async function onFiles(files){
   files=Array.from(files||[]);   /* نسخ القائمة فورًا: input.value='' يفرّغ القائمة الحيّة فيضيع ما بعد الملف الأول */
   const ex=curExam();if(!ex){alert('اختر اختبارًا أولًا');return}
@@ -52894,10 +52938,43 @@ function printReport(){
   const done2=()=>{document.body.classList.remove('rptmode');window.removeEventListener('afterprint',done2)};window.addEventListener('afterprint',done2);
   setTimeout(()=>window.print(),150);
 }
-function backup(){const ex=curExam();if(!ex){alert('لا يوجد اختبار');return}dl('اختبار-'+ex.code+'.json',JSON.stringify(ex),'application/json')}
+async function saveFile(name,text){
+  if(window.showSaveFilePicker&&!window.ReactNativeWebView){
+    try{const h=await window.showSaveFilePicker({suggestedName:name,types:[{description:'مادة لجاني',accept:{'application/json':['.json']}}]});const w=await h.createWritable();await w.write(text);await w.close();return true}
+    catch(e){if(e&&e.name==='AbortError')return false}
+  }
+  dl(name,text,'application/json');return true}
+async function backup(){
+  const ex=curExam();if(!ex){alert('لا يوجد اختبار');return false}
+  const imgs={};let bytes=0;
+  for(const id of Object.keys(ex.results||{})){try{const u=await IDB.get(ex.code+':'+id);if(u){imgs[id]=u;bytes+=u.length}}catch(e){}}
+  const n=Object.keys(imgs).length;let withImg=false;
+  if(n)withImg=confirm('تضمين صور أوراق الطلاب المقصوصة في الملف؟\n('+n+' صورة، نحو '+Math.max(1,Math.round(bytes/1048576))+' ميغابايت)\n\nموافق: ملف أكبر، وتعود مراجعة الورقة بالصورة وتعديلها عند الاستعادة.\nإلغاء: ملف صغير بلا صور (الإجابات والدرجات ونموذج المعلم فقط).');
+  const o=Object.assign({},ex,{savedAt:Date.now()});if(withImg)o.images=imgs;
+  const nm='مادة-'+String(ex.subj||ex.title||'اختبار').replace(/[\\/:*?"<>|]/g,'-')+'-'+ex.code+(withImg?'-مع-الصور':'')+'.json';
+  const ok=await saveFile(nm,JSON.stringify(o));
+  if(ok)toast('حُفظت المادة: '+nm);return ok?(withImg?'img':'noimg'):false}
+async function archiveExam(){
+  const ex=curExam();if(!ex)return;const r=await backup();if(!r)return;
+  if(!confirm('تم حفظ الملف.'+(r==='noimg'?' تنبيه: حُفظ بلا صور، وستُحذف صور الأوراق من هذا الجهاز نهائيًا.':'')+'\nهل تريد إزالة «'+(ex.title||ex.code)+'» من التطبيق لتوفير المساحة؟ تستطيع استعادتها من الملف في أي وقت.'))return;
+  for(const id of Object.keys(ex.results||{}))await IDB.del(ex.code+':'+id);
+  const a=allExams();delete a[ex.code];store.set('omr_exams',a);curCode=null;drawScan();
+  toast('أُزيلت المادة من التطبيق. استعدها من «استعادة مادة محفوظة».')}
+function drawSto(){
+  const sc=$('scanBox');if(!sc)return;let n=document.getElementById('stoNote');
+  if(!n){n=document.createElement('p');n.id='stoNote';n.className='sub';sc.appendChild(n)}
+  let b=0;try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);b+=k.length+(localStorage.getItem(k)||'').length}}catch(e){}
+  const base='بيانات المواد والدرجات: '+(b/1048576).toFixed(1)+' ميغابايت من نحو ٥. صور أوراق الطلاب (مقصوصة) تُحفظ بشكل منفصل في المتصفح، ولا تُنسخ مع الملف إلا إن اخترت تضمينها.';
+  n.textContent=base;
+  try{navigator.storage.estimate().then(e=>{n.textContent=base+' المساحة الكلية المستخدمة: '+Math.round((e.usage||0)/1048576)+' ميغابايت.'})}catch(e){}}
 async function importExam(files){
-  for(const f of files){try{const ex=JSON.parse(await f.text());if(!ex.code||!ex.questions)throw 0;ex.ts=ex.ts||Date.now();saveExam(ex);curCode=ex.code}catch(e){alert('ملف غير صالح: '+f.name)}}
-  drawScan();
+  let n=0;
+  for(const f of files){try{const ex=JSON.parse(await f.text());if(!ex.code||!ex.questions)throw 0;
+    const old=allExams()[ex.code];
+    if(old&&!confirm('يوجد في التطبيق اختبار بنفس الرمز ('+ex.code+': '+(old.title||'')+'، '+Object.keys(old.results||{}).length+' ورقة مصحّحة). هل تستبدله بالنسخة المحفوظة ('+Object.keys(ex.results||{}).length+' ورقة)؟'))continue;
+    if(ex.images){for(const id of Object.keys(ex.images))await IDB.put(ex.code+':'+id,ex.images[id]);delete ex.images}
+    ex.ts=Date.now();delete ex.savedAt;saveExam(ex);curCode=ex.code;n++}catch(e){alert('ملف غير صالح: '+f.name)}}
+  drawScan();if(n)toast('استُعيدت '+n+' مادة')
 }
 
 
@@ -53414,7 +53491,7 @@ h+='<b>طلبات بانتظار التفعيل ('+pend.length+')</b>';pend.forE
 h+='<div style="height:12px"></div><b>طلبات الاشتراك من الموقع ('+reqs.length+')</b><div class="sub" style="margin:2px 0 6px">تأكد من وصول الحوالة في تطبيق البنك وأن الإيصال يطابق، ثم اضغط تفعيل.</div>';reqs.forEach(r=>h+='<div class="card" data-r="'+r.id+'"><b dir="ltr" style="display:block;text-align:right">'+E(r.email)+'</b>'+(r.phone?'<span dir="ltr">'+E(r.phone)+'</span> · ':'')+'<span class="sub">'+E(String(r.created_at).slice(0,16).replace('T',' '))+'</span><br><b>'+E(r.plan_name||'—')+'</b>'+(r.amount!=null?' · <b>'+r.amount+' ر.س</b>':'')+(r.code?' · كود <b>'+E(r.code)+'</b>':'')+'<br>'+(r.registered?'<span style="color:var(--ok)">✔ مسجّل في التطبيق</span>':'<span style="color:var(--bad)">✘ غير مسجّل — اطلب منه التسجيل بهذا الإيميل</span>')+(r.active_until?' · <span class="sub">لديه اشتراك حتى '+E(String(r.active_until).slice(0,10))+' (سيُمدَّد)</span>':'')+'<div class="ro" style="margin-top:6px"><button class="ra" data-i="'+r.id+'" '+btn+(r.registered?'':' disabled')+'>تفعيل</button> <button class="rd" data-i="'+r.id+'" '+btn2+'>حذف الطلب</button></div></div>');
 h+='<div class="card"><b>تفعيل اشتراك يدويًا</b><select id="apl" '+inp+'>'+pls.map(p=>'<option value="'+E(p.id)+'">'+E(p.name)+' — '+p.price+' ر.س</option>').join('')+'</select><input id="ae" placeholder="إيميل المشترك" '+inp+' dir="ltr"><input id="ap" placeholder="جوال المشترك (للواتس) 05xxxxxxxx" '+inp+' dir="ltr"><input id="acd" placeholder="كود الخصم (اختياري)" '+inp+' dir="ltr"><input id="ar" placeholder="ملاحظة الحوالة (اختياري)" '+inp+'><button id="ab" '+btn+'>تفعيل</button><div id="ao" class="sub" style="margin-top:6px"></div></div>';
 h+='<hr><b>أسعار الباقات</b><div class="sub" style="margin:2px 0 6px">يظهر السعر الجديد فورًا في صفحة الاشتراك. لا يتأثر من اشترك سابقًا.</div>';
-pls.forEach(p=>h+='<div class="card" style="display:flex;gap:8px;align-items:center"><div style="flex:1"><b>'+E(p.name)+'</b><br><span class="sub">'+(p.scope==='teacher'?'للمعلم':p.scope==='school'?'للمدرسة':'معلم + مدرسة')+'</span></div><input type="number" min="0" step="1" value="'+p.price+'" data-pp="'+E(p.id)+'" style="width:84px;padding:8px;border:1px solid var(--line);border-radius:10px;font-size:16px"><button class="sp" data-p="'+E(p.id)+'" '+btn+'>حفظ</button></div>');
+pls.forEach(p=>h+='<div class="card" style="display:flex;gap:8px;align-items:center"><div style="flex:1"><b>'+E(p.name)+'</b><br><span class="sub">'+(p.scope==='teacher'?'للمعلم':p.scope==='school'?'للمدرسة':'معلم + مدرسة')+'</span></div><input type="number" min="0" step="1" value="'+p.price+'" data-pp="'+E(p.id)+'" style="width:84px;padding:8px;border:1px solid var(--line);border-radius:10px;font-size:16px"><button class="spp" data-p="'+E(p.id)+'" '+btn+'>حفظ</button></div>');
 h+='<hr><b>أكواد الخصم — حساب مستقل لكل كود</b>';
 codes.forEach(c=>h+='<div class="card"><b>'+E(c.code)+'</b> — '+E(c.owner_name)+(c.owner_contact?' <span class="sub" dir="ltr">'+E(c.owner_contact)+'</span>':'')+' '+(c.active?'':'<span style="color:var(--bad)">(موقوف)</span>')+'<br><span class="sub">خصم المشترك '+c.percent+'٪ · عمولة صاحب الكود '+c.commission_percent+'٪</span><div style="display:grid;grid-template-columns:1fr 1fr;gap:4px;margin:6px 0"><span>المشتركون: <b>'+c.subscribers+'</b></span><span>المبيعات: <b>'+c.sales+'</b> ر.س</span><span>الخصم الممنوح: <b>'+c.discount_total+'</b> ر.س</span><span>العمولة المستحقة: <b>'+c.commission_total+'</b> ر.س</span><span>المصروف: <b>'+c.paid_out+'</b> ر.س</span><span style="color:var(--ok)">الرصيد: <b>'+c.balance+'</b> ر.س</span></div><div style="display:flex;gap:6px;align-items:center"><input type="number" min="0" step="1" placeholder="مبلغ مصروف" data-po="'+E(c.code)+'" style="width:110px;padding:8px;border:1px solid var(--line);border-radius:10px"><button class="cpay" data-c="'+E(c.code)+'" '+btn2+'>تسجيل صرف</button><button class="ctg" data-c="'+E(c.code)+'" data-a="'+(c.active?0:1)+'" '+btn2+'>'+(c.active?'إيقاف':'تفعيل')+'</button></div></div>');
 h+='<div class="card"><b>كود جديد</b><input id="nc" placeholder="الكود" '+inp+' dir="ltr"><input id="no" placeholder="اسم صاحب الكود" '+inp+'><input id="nt" placeholder="جواله/تواصل" '+inp+'><input id="np" type="number" placeholder="نسبة خصم المشترك ٪" value="10" '+inp+'><input id="nm" type="number" placeholder="نسبة عمولة صاحب الكود ٪" value="10" '+inp+'><button id="ncb" '+btn+'>حفظ</button></div>';
@@ -53424,7 +53501,7 @@ q('#ab').onclick=async()=>{const o=q('#ao');o.style.color='var(--ink)';o.textCon
 b.querySelectorAll('.ap').forEach(x=>x.onclick=async()=>{await rpc('admin_approve',{sid:x.dataset.i});admin()});
 b.querySelectorAll('.rd').forEach(x=>x.onclick=async()=>{try{await rpc('admin_dismiss_request',{p_id:+x.dataset.i});admin()}catch(e){msg(e.message,1)}});
 b.querySelectorAll('.ra').forEach(x=>{let armed=0,tm;x.onclick=async()=>{const c=x.closest('.card'),r=reqs.find(z=>String(z.id)===x.dataset.i);if(!armed){armed=1;x.textContent='تأكيد: وصلت الحوالة؟ اضغط للتفعيل';tm=setTimeout(()=>{armed=0;x.textContent='تفعيل'},5000);return}clearTimeout(tm);x.disabled=true;x.textContent='جارٍ التفعيل…';try{const a=await rpc('admin_activate',{p_email:r.email,p_phone:r.phone||null,p_ref:'طلب موقع #'+r.id,p_req:+r.id});if(!a.ok)throw new Error(a.error==='not_found'?'الإيميل غير مسجّل':'تعذّر التفعيل ('+(a.error||'')+')');let ph=String(a.phone||r.phone||'').replace(/\D/g,'');if(ph.startsWith('00'))ph=ph.slice(2);if(ph.startsWith('0'))ph='966'+ph.slice(1);else if(ph.length===9&&ph[0]==='5')ph='966'+ph;const t=encodeURIComponent('السلام عليكم، تم تفعيل اشتراكك في «تصحيح لجاني» لمدة سنة بنماذج غير محدودة. شكرًا لثقتك.');c.innerHTML='<span style="color:var(--ok)">✅ تم تفعيل '+E(a.email)+' حتى '+E(String(a.ends_at).slice(0,10))+'</span>'+(ph?'<br><a href="https://wa.me/'+ph+'?text='+t+'" target="_blank" rel="noopener">إرسال رسالة واتساب للمعلم</a>':'')}catch(e){x.disabled=false;x.textContent='تفعيل';armed=0;msg(e.message,1)}}});
-b.querySelectorAll('.sp').forEach(x=>x.onclick=async()=>{const v=+b.querySelector('[data-pp="'+x.dataset.p+'"]').value;try{const r=await rpc('admin_set_plan',{p_id:x.dataset.p,p_price:v});if(!r.ok)throw new Error('تعذّر الحفظ');x.textContent='✓ تم';setTimeout(()=>admin(),700)}catch(e){msg(e.message,1)}});
+b.querySelectorAll('.spp').forEach(x=>x.onclick=async()=>{const v=+b.querySelector('[data-pp="'+x.dataset.p+'"]').value;try{const r=await rpc('admin_set_plan',{p_id:x.dataset.p,p_price:v});if(!r.ok)throw new Error('تعذّر الحفظ');x.textContent='✓ تم';setTimeout(()=>admin(),700)}catch(e){msg(e.message,1)}});
 b.querySelectorAll('.cpay').forEach(x=>x.onclick=async()=>{const v=+b.querySelector('[data-po="'+x.dataset.c+'"]').value;if(!(v>0))return msg('اكتب مبلغ الصرف',1);try{const r=await rpc('admin_pay_code',{p_code:x.dataset.c,p_amount:v});if(!r.ok)throw new Error('تعذّر التسجيل');admin()}catch(e){msg(e.message,1)}});
 b.querySelectorAll('.ctg').forEach(x=>x.onclick=async()=>{try{await rpc('admin_toggle_code',{p_code:x.dataset.c,p_active:x.dataset.a==='1'});admin()}catch(e){msg(e.message,1)}});
 q('#ncb').onclick=async()=>{await rpc('admin_create_code',{p_code:q('#nc').value,p_owner:q('#no').value,p_contact:q('#nt').value,p_percent:+q('#np').value,p_comm:+q('#nm').value,p_max:null});admin()};
@@ -55598,14 +55675,20 @@ function unlock(){locked=false;H.classList.remove('ljlock');if(box){box.remove()
 function css(){var s=document.createElement('style');s.textContent='html.ljlock body>*:not(#ljwin){visibility:hidden!important}#ljwin{position:fixed;inset:0;z-index:2147483647;background:#0b3d2e;color:#fff;display:flex;align-items:center;justify-content:center;padding:18px;font-family:Tahoma,Arial,sans-serif;direction:rtl}#ljwin .c{background:#fff;color:#1b2b24;border-radius:16px;max-width:430px;width:100%;padding:22px;box-shadow:0 10px 40px #0006}#ljwin h2{margin:0 0 8px;font-size:20px}#ljwin p{margin:6px 0;line-height:1.8;font-size:15px}#ljwin input{width:100%;box-sizing:border-box;margin:6px 0;padding:11px;border:1px solid #b9c8c1;border-radius:10px;font-size:15px}#ljwin button{padding:11px 16px;border:0;border-radius:10px;background:#0b6b4f;color:#fff;font-size:15px;cursor:pointer;margin:6px 4px 0 0}#ljwin button.g{background:#e6efe9;color:#0b3d2e}#ljwin .e{color:#b3261e;font-size:14px;min-height:20px}#ljwin a{color:#0b6b4f}';document.head.appendChild(s)}
 function show(why,kind){
  if(!box){box=document.createElement('div');box.id='ljwin';document.body.appendChild(box)}
- var T={checking:['جارٍ التحقق من الاشتراك…',''],login:['تسجيل الدخول','سجّل الدخول بحسابك المشترك لفتح نسخة الويندوز.'],expired:['انتهى الاشتراك','انتهت صلاحية اشتراك هذا الحساب أو لا يوجد اشتراك فعّال. للتجديد أو التفعيل تواصل معنا:<br>البريد: <a href="mailto:'+SUP+'">'+SUP+'</a><br>الجوال/واتساب: <a href="https://wa.me/966555086263" target="_blank" dir="ltr">0555086263</a><br>ثم اضغط «إعادة التحقق».'],clock:['تم اكتشاف تغيير في تاريخ الجهاز','تاريخ الجهاز أقدم من آخر استخدام مسجّل. صحّح التاريخ ثم اتصل بالإنترنت واضغط «إعادة التحقق».'],grace:['يلزم التحقق عبر الإنترنت','لم يتم التحقق من الاشتراك منذ أكثر من ١٤ يومًا. اتصل بالإنترنت ثم اضغط «إعادة التحقق».'],net:['تعذّر الاتصال','يلزم الاتصال بالإنترنت لأول تفعيل على هذا الجهاز.'],err:['تعذّر التحقق',why||'']}[kind]||['','']; 
- var form=kind==='login'?'<input id="ljE" type="email" dir="ltr" placeholder="البريد الإلكتروني"><input id="ljP" type="password" dir="ltr" placeholder="كلمة المرور"><div class="e" id="ljX"></div><button id="ljIn">دخول</button>':'<div class="e" id="ljX">'+(why&&kind!=='err'?'':'')+'</div>';
+ var T={checking:['جارٍ التحقق من الاشتراك…',''],signup:['إنشاء حساب جديد','أنشئ حسابًا ببريدك وكلمة مرور (٦ أحرف على الأقل). بعد الإنشاء يتواصل معنا لتفعيل الاشتراك.'],login:['تسجيل الدخول','سجّل الدخول بحسابك المشترك لفتح نسخة الويندوز.'],expired:['انتهى الاشتراك','انتهت صلاحية اشتراك هذا الحساب أو لا يوجد اشتراك فعّال. للتجديد أو التفعيل تواصل معنا:<br>البريد: <a href="mailto:'+SUP+'">'+SUP+'</a><br>الجوال/واتساب: <a href="https://wa.me/966555086263" target="_blank" dir="ltr">0555086263</a><br>ثم اضغط «إعادة التحقق».'],clock:['تم اكتشاف تغيير في تاريخ الجهاز','تاريخ الجهاز أقدم من آخر استخدام مسجّل. صحّح التاريخ ثم اتصل بالإنترنت واضغط «إعادة التحقق».'],grace:['يلزم التحقق عبر الإنترنت','لم يتم التحقق من الاشتراك منذ أكثر من ١٤ يومًا. اتصل بالإنترنت ثم اضغط «إعادة التحقق».'],net:['تعذّر الاتصال','يلزم الاتصال بالإنترنت لأول تفعيل على هذا الجهاز.'],err:['تعذّر التحقق',why||'']}[kind]||['','']; 
+ var form=kind==='signup'?'<input id="ljE" type="email" dir="ltr" placeholder="البريد الإلكتروني"><input id="ljP" type="password" dir="ltr" placeholder="كلمة المرور"><input id="ljP2" type="password" dir="ltr" placeholder="أعد كتابة كلمة المرور"><div class="e" id="ljX"></div><button id="ljUp">إنشاء الحساب</button><button class="g" id="ljBk">لدي حساب</button>':kind==='login'?'<input id="ljE" type="email" dir="ltr" placeholder="البريد الإلكتروني"><input id="ljP" type="password" dir="ltr" placeholder="كلمة المرور"><div class="e" id="ljX"></div><button id="ljIn">دخول</button><p style="font-size:14px;margin-top:10px"><a href="#" id="ljNew">ليس لديك حساب؟ أنشئ حسابًا</a><br><a href="https://lijani.org/reset.html" target="_blank">نسيت كلمة المرور؟</a></p>':'<div class="e" id="ljX">'+(why&&kind!=='err'?'':'')+'</div>';
  var btns=kind==='checking'?'':(kind==='login'?'':'<button id="ljRe">إعادة التحقق</button><button class="g" id="ljOut">تبديل الحساب</button>');
  box.innerHTML='<div class="c"><h2>'+T[0]+'</h2><p>'+T[1]+'</p>'+form+btns+'</div>';
  var q=function(i){return box&&box.querySelector('#'+i)};
- if(q('ljIn'))q('ljIn').onclick=login;if(q('ljRe'))q('ljRe').onclick=function(){check(true)};
+ if(q('ljIn'))q('ljIn').onclick=login;if(q('ljNew'))q('ljNew').onclick=function(ev){ev.preventDefault();show('','signup')};if(q('ljBk'))q('ljBk').onclick=function(){show('','login')};if(q('ljUp'))q('ljUp').onclick=signup;if(q('ljRe'))q('ljRe').onclick=function(){check(true)};
  if(q('ljOut'))q('ljOut').onclick=function(){try{localStorage.removeItem('lj_sess')}catch(e){}lic=null;persist();show('','login')};
 }
+function signup(){var e=box.querySelector('#ljE').value.trim(),p=box.querySelector('#ljP').value,p2=box.querySelector('#ljP2').value,x=box.querySelector('#ljX');x.textContent='';
+ if(!/^\S+@\S+\.\S+$/.test(e)){x.textContent='صيغة البريد غير صحيحة';return}if(p.length<6){x.textContent='كلمة المرور ٦ أحرف على الأقل';return}if(p!==p2){x.textContent='كلمتا المرور غير متطابقتين';return}
+ fetch(U+'/auth/v1/signup',{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({email:e,password:p})}).then(function(r){return r.json().then(function(j){return[r.ok,j]})}).then(function(a){var j=a[1],m=j.msg||j.error_description||j.message||'';
+  if(!a[0]){x.textContent=/already registered/i.test(m)?'هذا البريد مسجّل مسبقًا، ارجع لتسجيل الدخول':/rate limit|seconds/i.test(m)?'محاولات كثيرة، انتظر قليلًا':/weak|short|at least/i.test(m)?'كلمة المرور ضعيفة':'تعذّر إنشاء الحساب';return}
+  if(j.access_token){jset('lj_sess',{access_token:j.access_token,refresh_token:j.refresh_token,email:e,exp:Date.now()+(j.expires_in||3600)*1000-60000});check(true,true);return}
+  x.style.color='#0b6b4f';x.textContent='تم إنشاء الحساب. افتح رسالة التفعيل في بريدك ثم ارجع وسجّل الدخول.'}).catch(function(){x.textContent='تعذّر الاتصال بالإنترنت'})}
 function sess(){return jget('lj_sess')}
 function login(){var e=box.querySelector('#ljE').value.trim(),p=box.querySelector('#ljP').value,x=box.querySelector('#ljX');x.textContent='';
  fetch(U+'/auth/v1/token?grant_type=password',{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({email:e,password:p})}).then(function(r){return r.json().then(function(j){return[r.ok,j]})}).then(function(a){
