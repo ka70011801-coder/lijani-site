@@ -31,6 +31,7 @@ localStorage.setItem('lj_owner',want);localStorage.removeItem('lj_purge');window
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;line-height:1.7;font-size:16px}
 .wrap{max-width:760px;margin:0 auto;padding:16px}
+@media(min-width:900px){body:has(#s6:not([hidden])) .wrap{max-width:min(1400px,96vw)}#s6 .rcv{max-width:900px;display:block;margin-inline:auto}#s6 .rgrid{grid-template-columns:repeat(10,1fr)}#s6 .rtw{max-height:70vh}#s6 .rt2 th,#s6 .rt2 td{padding:3px 2px}#s6 .rt2 td.ac{min-width:22px}#s6 .rt2 th:nth-child(1),#s6 .rt2 td:nth-child(1){position:sticky;right:0;z-index:2;min-width:34px;max-width:34px;background:#fff}#s6 .rt2 th:nth-child(2),#s6 .rt2 td:nth-child(2){position:sticky;right:34px;z-index:2;background:#fff}#s6 .rt2 th:nth-child(-n+2){background:var(--pri2);z-index:3}}
 h1{font-size:20px;margin:6px 0 2px}
 .sub{color:var(--mut);font-size:14px;margin:0 0 14px}
 .steps{display:flex;gap:4px;margin:12px 0 16px}
@@ -367,7 +368,7 @@ body.school .wrap>section:not(#sch),body.school #steps,body.school #pgTitle{disp
 .sw{overflow-x:auto;margin:8px 0}.sw .rt input{padding:6px;border-radius:8px}
 #roleBar{display:flex;gap:8px;align-items:center;margin:6px 0}
 .spv{background:#eee;border-radius:10px;padding:8px;margin:8px 0;overflow:hidden;line-height:0}
-#schPrint{display:none}
+#schPrint{display:none}#schPrint .sp{contain:strict}.chip.done{background:#dff3e6;border-color:#2e9d62;color:#14532d}.chip.done.on{background:#2e9d62;border-color:#2e9d62;color:#fff}
 @media print{body.sprint .wrap,body.sprint .rolov{display:none!important}body.sprint #schPrint{display:block}body.sprint{background:#fff}}
 .sp{position:relative;width:210mm;height:296mm;overflow:hidden;background:#fff;color:#000;box-sizing:border-box;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;break-after:page;page-break-after:always}
 .sp *{box-sizing:border-box}
@@ -52172,6 +52173,7 @@ async function scanImage(src,ex,N,hint){
 /* ---------- واجهة التصحيح (s6) ---------- */
 let curCode=null,pend=0;
 function drawScan(){
+  try{drawPend()}catch(e){}
   setTimeout(()=>{try{drawKeyBar()}catch(e){}},0);
   const all=allExams(),codes=Object.keys(all).sort((a,b)=>(all[b].ts||0)-(all[a].ts||0));
   const sel=$('scanExam');
@@ -52291,7 +52293,10 @@ async function processPdf(f){
 }
 /* ===== نموذج المعلم ومفتاح الإجابة ===== */
 const TID='000000000';
-const keyOf=(ex,i)=>ex.key&&ex.key[i]!==undefined&&ex.key[i]!==null?ex.key[i]:ex.questions[i].a;
+const isSch=ex=>!!(ex&&(ex.school||ex.v>=4));
+const pendAll=()=>store.get('schCardPend')||{};
+const keyOf=(ex,i)=>ex.key&&ex.key[i]!==undefined&&ex.key[i]!==null?ex.key[i]:(isSch(ex)?-2:ex.questions[i].a);
+const kGuard=ex=>{if(isSch(ex)&&needKey(ex)){alert('نموذج المعلم لم يُضَف بعد. أضفه من الخطوة ٢ لتظهر النتائج.');return true}return false};
 const ptsOf=(ex,i)=>ex.pts&&ex.pts[i]!=null&&ex.pts[i]!==''?+ex.pts[i]:qm(ex,ex.questions[i]);
 const totK=ex=>+(ex.questions.reduce((a,q,i)=>a+ptsOf(ex,i),0)+(ex.es?+ex.es.max||0:0)).toFixed(2);
 const needKey=ex=>!ex.key||ex.key.length<ex.questions.length||ex.key.some(a=>a===null||a===undefined||a===-1);
@@ -52309,7 +52314,7 @@ function openKeyForm(code,done,focus){
   const N=ex.questions.length,cur=ex.key||[],bad=new Set(focus||[]);
   m.innerHTML=`<div class="card" style="max-width:560px;margin:10px auto"><div style="display:flex;justify-content:space-between;align-items:center"><b>مفتاح الإجابة والدرجات</b><button class="btn sec sm" id="kx">✕</button></div>
   <p class="sub" style="margin:4px 0">اختر الإجابة الصحيحة لكل سؤال وحدّد درجته. تُستخدم هذه الإجابات مرجعًا للتصحيح.${bad.size?' <b style="color:var(--bad)">الأسئلة المظلّلة بالأصفر لم تُقرأ بوضوح من الورقة، حدّدها.</b>':''}</p>
-  <div class="bar" style="flex-wrap:wrap;margin:4px 0"><label class="sub" style="margin:0">درجة كل سؤال: <input type="number" step="0.25" min="0" id="kall" value="${ptsOf(ex,0)}" style="width:70px"></label><button class="btn sec sm" id="kapp">تطبيق على الكل</button><button class="btn sec sm" id="kbank">استخدام إجابات البرنامج</button></div>
+  <div class="bar" style="flex-wrap:wrap;margin:4px 0"><label class="sub" style="margin:0">درجة كل سؤال: <input type="number" step="0.25" min="0" id="kall" value="${ptsOf(ex,0)}" style="width:70px"></label><button class="btn sec sm" id="kapp">تطبيق على الكل</button><button class="btn sec sm" id="kbank" style="${isSch(ex)?'display:none':''}">استخدام إجابات البرنامج</button></div>
   <div id="krows">${ex.questions.map((q,i)=>{const tf=q.t==='tf',n=tf?2:q.t==='mt'?10:4,v=cur[i];return `<div class="fr" style="${bad.has(i)?'background:#fff3cd;':''}"><span class="fn">${tf?'ص/خ ':''}${dn(ex,i)}</span><select data-i="${i}" style="font:inherit;padding:6px;flex:1"><option value="">— اختر —</option>${Array.from({length:n},(_,k)=>`<option value="${k}" ${v===k?'selected':''}>${tf?TFTXT[k]:LET[k]}</option>`).join('')}</select><input type="number" step="0.25" min="0" data-p="${i}" value="${ptsOf(ex,i)}" style="width:70px" title="الدرجة"></div>`}).join('')}</div>
   <p class="sub" id="ktot" style="margin:6px 0"></p><div class="bar"><button class="btn" id="ksave">حفظ المفتاح</button></div></div>`;
   document.body.appendChild(m);
@@ -52327,9 +52332,10 @@ function openKeyForm(code,done,focus){
   };
 }
 const KEYASKED={};
-function askKey(code){
+function askKey(code,force){
   return new Promise(res=>{
-    if(KEYASKED[code])return res(true);
+    if(!force&&(KEYASKED[code]||isSch(allExams()[code])))return res(true);
+    if(!force&&KEYASKED[code])return res(true);
     let m=document.getElementById('keyask');if(m)m.remove();
     m=document.createElement('div');m.id='keyask';m.className='noprint';m.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:94;overflow:auto;padding:10px';
     m.innerHTML=`<div class="card" style="max-width:520px;margin:30px auto"><b style="font-size:17px">مفتاح الإجابة مطلوب قبل التصحيح</b>
@@ -52340,6 +52346,7 @@ function askKey(code){
     <button class="btn sec" id="kskip" style="width:100%;margin:6px 0">⏭ نموذج المعلم ضمن ملف الطلاب، سأمسحه معهم</button>
     <p class="sub" id="kmsg" style="margin:6px 0"></p><button class="btn sec sm" id="kcl">إلغاء</button></div>`;
     document.body.appendChild(m);const q=s=>m.querySelector(s);
+    if(isSch(allExams()[code])){const b=q('#kbk');if(b)b.style.display='none';const t=q('.sub');if(t)t.textContent='أضف نموذج المعلم: صوّر كرته المطبوع أو أدخل الإجابات يدويًا. يمكنك حذفه أو استبداله لاحقًا دون التأثير على أوراق الطلاب المقروءة.'}
     const close=v=>{m.remove();res(v)};
     q('#kcl').onclick=()=>close(false);
     q('#kskip').onclick=()=>{KEYASKED[code]=true;drawKeyBar();close(true)};
@@ -52375,12 +52382,32 @@ async function readKeyFile(f,code){
   }
   return{bad:setKeyFromScan(ex,readMarks(hit.r.S,ex,N))};
 }
+function drawSchKeyBar(el,ex,ok,how){
+  el.innerHTML=ok?`<b>٢) نموذج المعلم:</b> <span style="color:var(--ok)">✔ محدد ${how} · المجموع ${totK(ex)}</span>
+  <div class="bar" style="margin-top:6px"><button class="btn sec sm" id="keyEdit">تعديل الإجابات</button><button class="btn sec sm" id="keyNew">استبدال بنموذج آخر</button><button class="btn sec sm" id="keyDel" style="color:var(--bad)">حذف نموذج المعلم</button></div>
+  <p class="sub" style="margin:4px 0">حذف النموذج أو استبداله لا يمسّ الأوراق المقروءة، وتُعاد الدرجات تلقائيًا فور إضافة نموذج.</p>`
+  :`<b>٢) نموذج المعلم:</b> <span style="color:var(--bad)">✘ لم يُضَف بعد، لا تظهر النتائج حتى إضافته</span>
+  <div class="bar" style="margin-top:6px"><button class="btn sm" id="keyEdit">إضافة نموذج المعلم</button></div>
+  <p class="sub" style="margin:4px 0">يمكنك سحب أوراق الطلاب الآن؛ تُقرأ وتُحفظ وتظهر درجاتها بمجرد إضافة النموذج.</p>`;
+  $('keyEdit').onclick=()=>{if(ok)openKeyForm(ex.code);else askKey(ex.code,true)};
+  const kn=$('keyNew');if(kn)kn.onclick=()=>askKey(ex.code,true);
+  const kd=$('keyDel');if(kd)kd.onclick=()=>{if(!confirm('حذف نموذج المعلم؟ تبقى أوراق الطلاب المقروءة محفوظة، ولن تظهر الدرجات حتى تضيف نموذجًا آخر.'))return;
+    const e=allExams()[ex.code];e.key=null;delete e.keyBy;saveExam(e);delete KEYASKED[ex.code];drawScan();toast('حُذف نموذج المعلم. الأوراق المقروءة محفوظة.')};
+}
+function drawPend(){
+  const sel=$('scanExam');if(!sel)return;let pb=$('pendBar');
+  const P=pendAll(),all=allExams(),ks=Object.keys(P).filter(c=>!all[c]).sort((a,b)=>(P[b].ts||0)-(P[a].ts||0));
+  if(!pb){pb=document.createElement('div');pb.id='pendBar';pb.className='bar';pb.style.cssText='margin-top:6px;align-items:center;flex-wrap:wrap';sel.parentNode.insertBefore(pb,sel.nextSibling)}
+  pb.innerHTML=ks.length?'<span class="sub" style="margin:0">مواد طُبعت كروتها وبانتظار إعداد الدرجات:</span>'+ks.map(c=>`<button type="button" class="btn sm" data-pend="${c}">⚙ ${esc(P[c].title)} · ${c}</button>`).join(''):'';
+  pb.querySelectorAll('[data-pend]').forEach(b=>b.onclick=()=>openSchoolExam(pendAll()[b.dataset.pend]));
+}
 function drawKeyBar(){
   const el=$('keyBar');if(!el)return;const ex=curExam();if(!ex){el.innerHTML='<b>٢) نموذج المعلم (مفتاح الإجابة):</b> <span class="sub">اختر اختبارًا أولًا</span>';{const sb=$('scanBox');if(sb)sb.style.opacity='.55';['fGal','fCam','camLive'].forEach(i=>{const x=$(i);if(x)x.disabled=true});const ln=$('lockNote');if(ln)ln.textContent='اختر الاختبار ثم حدّد نموذج المعلم قبل سحب الأوراق.'}return}
   const ok=!needKey(ex),how={teacher:'من نموذج المعلم',manual:'مُدخَل يدويًا',bank:'من إجابات البرنامج'}[ex.keyBy]||'';
-  const ok2=ok||!!KEYASKED[ex.code];{const sb=$('scanBox');if(sb){sb.style.opacity=ok2?'':'.55';['fGal','fCam','camLive'].forEach(i=>{const x=$(i);if(x)x.disabled=!ok2});const ln=$('lockNote');if(ln)ln.textContent=ok2?'':'حدّد نموذج المعلم في الخطوة ٢ أولًا ثم اسحب أوراق الطلاب.'}}
+  const ok2=ok||!!KEYASKED[ex.code]||isSch(ex);{const sb=$('scanBox');if(sb){sb.style.opacity=ok2?'':'.55';['fGal','fCam','camLive'].forEach(i=>{const x=$(i);if(x)x.disabled=!ok2});const ln=$('lockNote');if(ln)ln.textContent=ok2?'':'حدّد نموذج المعلم في الخطوة ٢ أولًا ثم اسحب أوراق الطلاب.'}}
   el.innerHTML=`<b>٢) نموذج المعلم (مفتاح الإجابة):</b> ${ok?`<span style="color:var(--ok)">✔ محدد ${how} · المجموع ${totK(ex)}</span>`:'<span style="color:var(--bad)">غير محدد بعد</span>'} <button class="btn ${ok?'sec':''} sm" id="keyEdit">${ok?'تعديل':'تحديد المفتاح'}</button>`;
-  $('keyEdit').onclick=async()=>{if(ok)openKeyForm(ex.code);else{delete KEYASKED[ex.code];await askKey(ex.code)}};
+  $('keyEdit').onclick=async()=>{if(ok)openKeyForm(ex.code);else{delete KEYASKED[ex.code];await askKey(ex.code,true)}};
+  if(isSch(ex))drawSchKeyBar(el,ex,ok,how);
 }
 function renderReview(box,R){
   const ex=R.ex,N=ex.questions.length,tot=totK(ex);
@@ -52433,10 +52460,11 @@ function renderReview(box,R){
         if(a===o){c.fillStyle=a===right?'rgba(26,127,75,.45)':'rgba(179,38,30,.45)';c.beginPath();c.arc(X,Y,rad,0,7);c.fill()}
         if(o===right&&a!==right){c.strokeStyle='#1565c0';c.beginPath();c.arc(X,Y,rad+1.5,0,7);c.stroke()}}
     });
-    grid.querySelectorAll('.ra').forEach((l,i)=>{const a=ans[i];l.className='ra '+(a===keyOf(ex,i)?'ok':a===null||a===-1?'warn':'bad')});
+    grid.querySelectorAll('.ra').forEach((l,i)=>{const a=ans[i];l.className='ra '+(isSch(ex)&&needKey(ex)?(a===null||a===-1?'warn':''):a===keyOf(ex,i)?'ok':a===null||a===-1?'warn':'bad')});
     grid.style.opacity=absCk.checked?.4:1;
     if(chkCk&&chkCk.checked){scoreEl.innerHTML=`<b>غاش</b> — الدرجة 0 من ${tot}`;return}
     if(absCk.checked){scoreEl.innerHTML=`<b>غائب</b> — الدرجة 0 من ${tot}`;return}
+    if(isSch(ex)&&needKey(ex)){scoreEl.innerHTML='<b>تُحتسب الدرجة بعد إضافة نموذج المعلم</b>';return}
     scoreEl.innerHTML=`الدرجة: <b>${scoreOf(ex,ans,esIn?+esIn.value||0:0)}</b> من ${tot} <span class="sub" style="margin:0">(الأخضر صحيح، الأحمر خطأ، الإطار الأزرق الإجابة الصحيحة، الأصفر فارغ/تعدد)</span>`;
   };
   grid.addEventListener('change',draw);absCk.addEventListener('change',draw);if(chkCk)chkCk.addEventListener('change',draw);if(esIn)esIn.addEventListener('input',draw);
@@ -52486,6 +52514,7 @@ async function blankAbsent(){const ex=curExam();if(!ex)return;const ids=Object.v
 function problems(ex){const out=[];rowsOf(ex).forEach(r=>{if(!r.res||r.res.absent)return;(r.res.answers||[]).forEach((a,q)=>{if(a===null||a===-1)out.push({id:r.res.id,q})})});return out}
 function drawResults(){
   const ex0=curExam(),el=$('resultsCard');if(!ex0){el.innerHTML='';return}
+  if(isSch(ex0)&&needKey(ex0)){const n=Object.keys(ex0.results||{}).length;el.innerHTML='<b>جدول النتائج</b>'+uiState('warn','نموذج المعلم لم يُضَف بعد',n?'قُرئت '+n+' ورقة وحُفظت إجاباتها. تظهر الدرجات فور إضافة نموذج المعلم من الخطوة ٢.':'يمكنك سحب أوراق الطلاب الآن، وتظهر الدرجات فور إضافة نموذج المعلم من الخطوة ٢.');return}
   const ex=viewEx(ex0),CL=examClasses(ex0),CM=clsMap();
   const rows=rowsOf(ex),done=rows.filter(r=>r.res),N=ex.questions.length,tot=totK(ex),pb=problems(ex),nb=done.filter(r=>!r.res.absent&&isBlank(r.res)).length;done.forEach(r=>r.sc=r.res.absent?0:scoreOf(ex,r.res.answers,r.res.es));
   let h=`<b>جدول النتائج</b> <span class="sub" style="margin:0">(${done.length} مصحَّحة من ${rows.length})</span>`+(CL.length>1?`<div class="bar" style="align-items:center"><span class="sub" style="margin:0">عرض الفصل:</span><select onchange="setClsView(this.value)" style="flex:1"><option value="">الكل (${CL.length} فصول)</option>${CL.map(k=>`<option value="${esc(k)}" ${RFSEL[ex0.code]===k?'selected':''}>${esc(k)}</option>`).join('')}</select></div>`:'');
@@ -52607,7 +52636,7 @@ function zipStore(files){
   return new Blob([...parts,...cen,new Uint8Array([0x50,0x4b,5,6,0,0,0,0,...u16(files.length),...u16(files.length),...u32(cs),...u32(off),0,0])],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
 }
 function exportXlsx(){
-  const ex=viewEx(curExam());if(!ex)return;const T=resTable(ex),X=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const ex=viewEx(curExam());if(!ex)return;if(kGuard(ex))return;const T=resTable(ex),X=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   const cell=(r,c,v,s)=>{const ref='ABCDE'[c]+r;if(typeof v==='number')return`<c r="${ref}" s="${s}"><v>${v}</v></c>`;return`<c r="${ref}" s="${s}" t="inlineStr"><is><t>${X(v)}</t></is></c>`};
   let rows=`<row r="1">${['رقم الطالب','الاسم','الدرجة','من','الحالة'].map((h,i)=>cell(1,i,h,1)).join('')}</row>`;
   T.rows.forEach((r,i)=>{const n=i+2;rows+=`<row r="${n}">${cell(n,0,String(r.id),2)}${cell(n,1,r.name,2)}${cell(n,2,r.sc2===''?'':r.sc2,2)}${cell(n,3,T.tot,2)}${cell(n,4,r.st,2)}</row>`});
@@ -52748,7 +52777,7 @@ function noorScript(list){
   }.toString()+')('+payload+');';
 }
 function openNoorPush(){
-  const ex=curExam();if(!ex)return;const rows=noorRows();
+  const ex=curExam();if(!ex)return;if(kGuard(ex))return;const rows=noorRows();
   if(!rows.length){toast('لا توجد درجات مصحّحة للترحيل');return}
   const code=noorScript(rows);
   let m=document.getElementById('npm');if(m)m.remove();
@@ -52854,7 +52883,7 @@ async function rptShow(print){
 }
 function rptClose(){document.body.classList.remove('rptmode','rptview');const h=document.getElementById('rptHost');if(h)h.innerHTML=''}
 function printReport(){
-  const ex=viewEx(curExam());if(!ex)return;const T=resTable(ex),S=SCH(),e=esc;
+  const ex=viewEx(curExam());if(!ex)return;if(kGuard(ex))return;const T=resTable(ex),S=SCH(),e=esc;
   const done=T.rows.filter(r=>r.st==='حاضر'&&typeof r.sc==='number'),nAbs=T.rows.filter(r=>r.st==='غائب').length,avg=done.length?+(done.reduce((a,r)=>a+r.sc,0)/done.length).toFixed(2):0;
   const per=26,pages=[];for(let i=0;i<T.rows.length;i+=per)pages.push(T.rows.slice(i,i+per));if(!pages.length)pages.push([]);
   const head=`<div class="rp-h"><div class="rp-r">${S.edu?e(S.edu)+'<br>':''}${S.school?e(S.school):''}</div><div class="rp-c"><b>كشف نتائج ${ex.kind==='final'?'اختبار نهائي':'اختبار فتري'}</b><div>${e(ex.title||'')}</div></div><div class="rp-l"><div><b>المادة:</b> ${e(ex.subj||'')}</div><div><b>الصف:</b> ${e(ex.cls||'')}</div></div></div>`;
@@ -52872,26 +52901,30 @@ async function importExam(files){
 }
 
 
-function openSchoolExam(){
+function openSchoolExam(pre){
   let m=document.getElementById('scm');if(m)m.remove();
   m=document.createElement('div');m.id='scm';m.className='noprint';m.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:95;overflow:auto;padding:10px';
-  const inp='style="width:100%;box-sizing:border-box;font:inherit;padding:9px;border-radius:10px;border:1px solid #bbb;margin:4px 0"';
-  m.innerHTML=`<div class="card" style="max-width:520px;margin:20px auto"><b style="font-size:17px">اختبار بكرت إجابة المدرسة</b>
-  <p class="sub">حدّد ما يُصحَّح من الكرت. الأسئلة غير المحدّدة تُتجاهل.</p>
-  <label class="sub">نوع الكرت</label><select id="scTpl" ${inp}><option value="1">كرت ١: حتى ٦٠ اختيارًا + ٤٠ صح/خطأ</option><option value="2">كرت ٢: حتى ٤٠ اختيارًا + ١٠ مزاوجة + ١٠ صح/خطأ</option></select>
+  const inp='style="width:100%;box-sizing:border-box;font:inherit;padding:9px;border-radius:10px;border:1px solid #bbb;margin:4px 0"',nb='style="width:80px;box-sizing:border-box;font:inherit;padding:8px;border-radius:10px;border:1px solid #bbb"';
+  const row=(t,c,p,mx)=>`<div class="fr" style="align-items:center;flex-wrap:wrap;gap:8px;margin:6px 0"><b style="min-width:120px">${t}</b><label class="sub" style="margin:0">العدد <input id="${c}" ${nb} type="number" min="0" max="${mx}" value="${c==='scMc'?30:c==='scTf'?8:0}"></label><label class="sub" style="margin:0">درجة كل سؤال <input id="${p}" ${nb} type="number" step="0.25" min="0.25" value="1"></label></div>`;
+  m.innerHTML=`<div class="card" style="max-width:560px;margin:20px auto"><b style="font-size:17px">${pre?'إعداد اختبار: '+esc(pre.subj):'اختبار بكرت إجابة المدرسة'}</b>
+  ${pre?`<p class="sub">حُدّد تلقائيًا من الكروت المطبوعة: <b>${esc(pre.subj)}</b> · رمز الاختبار <b dir="ltr">${pre.code}</b> · ${pre.tpl===2?'كرت ٢':'كرت ١'}. حدّد الآن الأقسام ودرجاتها ثم أضف نموذج المعلم.</p>`:'<p class="sub">حدّد ما يُصحَّح من الكرت. الأسئلة غير المحدّدة تُتجاهل.</p>'}
+  <div ${pre?'hidden':''}><label class="sub">نوع الكرت</label><select id="scTpl" ${inp}><option value="1">كرت ١: حتى ٦٠ اختيارًا + ٤٠ صح/خطأ</option><option value="2">كرت ٢: حتى ٤٠ اختيارًا + ١٠ مزاوجة + ١٠ صح/خطأ</option></select>
   <label class="sub">رمز الاختبار (٤ أرقام، المطبوع على الكرت بجانب الباركود)</label><input id="scCode" ${inp} inputmode="numeric" maxlength="4" dir="ltr" placeholder="مثال: 3005">
-  <label class="sub">اسم الاختبار / المادة</label><input id="scTitle" ${inp} placeholder="مثال: رياضيات — الفترة الأولى">
-  <label class="sub">عدد أسئلة الاختيار من متعدد (حتى ٦٠)</label><input id="scMc" ${inp} type="number" min="0" max="60" value="30">
-  <div id="scMtBox" style="display:none"><label class="sub">عدد أسئلة المزاوجة (حتى ١٠، لكل سؤال عشرة خيارات أ–ي)</label><input id="scMt2" ${inp} type="number" min="0" max="10" value="0"><label class="sub">درجة كل سؤال مزاوجة</label><input id="scMmt" ${inp} type="number" step="0.25" min="0.25" value="1"></div>
-  <label class="sub">عدد أسئلة الصح والخطأ (حتى ٤٠ في الكرت ١، ١٠ في الكرت ٢)</label><input id="scTf" ${inp} type="number" min="0" max="40" value="8">
-  <label class="sub">الدرجة الكبرى للسؤال المقالي (٠ = لا يوجد، حتى ٢٥)</label><input id="scEs" ${inp} type="number" min="0" max="25" value="0">
-  <label class="sub">درجة كل سؤال اختيار من متعدد</label><input id="scMm" ${inp} type="number" step="0.25" min="0.25" value="1">
-  <label class="sub">درجة كل سؤال صح وخطأ</label><input id="scMt" ${inp} type="number" step="0.25" min="0.25" value="1">
+  <label class="sub">اسم الاختبار / المادة</label><input id="scTitle" ${inp} placeholder="مثال: رياضيات — الفترة الأولى"></div>
+  ${row('اختيار من متعدد','scMc','scMm',60)}
+  <div id="scMtBox" style="display:none">${row('مزاوجة (١٠ خيارات)','scMt2','scMmt',10)}</div>
+  ${row('صح وخطأ','scTf','scMt',40)}
+  <div class="fr" style="align-items:center;flex-wrap:wrap;gap:8px;margin:6px 0"><b style="min-width:120px">المقالي</b><label class="sub" style="margin:0">الدرجة الكبرى (٠ = لا يوجد) <input id="scEs" ${nb} type="number" min="0" max="25" step="0.5" value="0"></label></div>
+  <p class="sub" id="scTot" style="margin:6px 0;font-weight:700"></p>
   <p class="sub" id="scMsg" style="color:var(--bad)"></p>
-  <div class="bar"><button class="btn" id="scOk">إنشاء ثم تحديد نموذج المعلم</button><button class="btn sec" id="scNo">إلغاء</button></div></div>`;
+  <div class="bar"><button class="btn" id="scOk">إنشاء ثم إضافة نموذج المعلم</button><button class="btn sec" id="scNo">إلغاء</button>${pre?'<button class="btn sec" id="scDel" style="color:var(--bad)">حذف من القائمة</button>':''}</div></div>`;
   document.body.appendChild(m);const q=x=>m.querySelector(x);
+  if(pre){q('#scTpl').value=String(pre.tpl||1);q('#scCode').value=pre.code;q('#scTitle').value=pre.title||pre.subj}
+  const tot=()=>{const tp2=q('#scTpl').value==='2',v=i=>+q(i).value||0;q('#scTot').textContent='المجموع الكلي: '+(+(v('#scMc')*v('#scMm')+(tp2?v('#scMt2')*v('#scMmt'):0)+v('#scTf')*v('#scMt')+v('#scEs')).toFixed(2))+' درجة'};
+  const tplCh=()=>{const t2=q('#scTpl').value==='2';q('#scMtBox').style.display=t2?'block':'none';if(t2){q('#scMc').value=Math.min(40,+q('#scMc').value);q('#scTf').value=Math.min(10,+q('#scTf').value)}tot()};
+  q('#scTpl').onchange=tplCh;m.addEventListener('input',tot);tplCh();
   q('#scNo').onclick=()=>m.remove();
-  q('#scTpl').onchange=()=>{const t2=q('#scTpl').value==='2';q('#scMtBox').style.display=t2?'block':'none';if(t2){q('#scMc').value=Math.min(40,+q('#scMc').value);q('#scTf').value=Math.min(10,+q('#scTf').value)}};
+  if(pre)q('#scDel').onclick=()=>{if(!confirm('حذف «'+pre.title+'» من القائمة؟ (لن يُحذف شيء من الكروت المطبوعة)'))return;const P=pendAll();delete P[pre.code];store.set('schCardPend',P);m.remove();drawScan()};
   q('#scOk').onclick=()=>{
     const tp=q('#scTpl').value==='2'?2:1,code=q('#scCode').value.trim(),nc=Math.max(0,Math.min(tp===2?40:60,+q('#scMc').value|0)),nm=tp===2?Math.max(0,Math.min(10,+q('#scMt2').value|0)):0,nt=Math.max(0,Math.min(tp===2?10:40,+q('#scTf').value|0)),es=Math.max(0,Math.min(25,+q('#scEs').value||0));
     if(!/^\d{4}$/.test(code)){q('#scMsg').textContent='رمز الاختبار أربعة أرقام.';return}
@@ -52902,11 +52935,14 @@ function openSchoolExam(){
     for(let i=0;i<nm;i++)qs.push({t:'mt',m:Math.max(.25,+q('#scMmt').value||1),q:'مزاوجة '+(i+1),o:['أ','ب','ج','د','هـ','و','ز','ح','ط','ي'],a:0,l:'',fk:'sm'+i});
     for(let i=0;i<nt;i++)qs.push({t:'tf',m:mt,q:'سؤال صح وخطأ '+(i+1),a:0,l:'',fk:'st'+i});
     const stu=[],seen=new Set();try{const c=store.get('myClasses')||{};Object.keys(c).forEach(k=>(c[k]||[]).forEach(x=>{const id=/^\d{9,12}$/.test(String(x.sn||''))?String(x.sn):String(x.id||'');if(/^\d{9,12}$/.test(id)&&!seen.has(id)){seen.add(id);stu.push({name:x.name||'',id})}}))}catch(e){}
-    const ex={v:tp===2?5:4,abs:true,code,title:q('#scTitle').value.trim()||'اختبار '+code,sem:'',subj:'',stage:'',cls:'',mark:mm,date:new Date().toLocaleDateString('ar-SA'),lay:{fs:0,sp:1,fg:100},questions:qs,students:stu,results:{},ts:Date.now()};
+    const ex={v:tp===2?5:4,school:true,tpl:tp,abs:true,code,title:q('#scTitle').value.trim()||'اختبار '+code,sem:'',subj:pre?pre.subj:'',stage:'',cls:'',mark:mm,date:new Date().toLocaleDateString('ar-SA'),lay:{fs:0,sp:1,fg:100},questions:qs,students:stu,results:{},ts:Date.now()};
+    ex.pts=qs.map(x=>x.m);if(!qs.length)ex.key=[];
     if(es>0)ex.es={max:es};
-    saveExam(ex);curCode=code;m.remove();drawScan();
-    toast('أُنشئ الاختبار. صوّر الآن كرت نموذج المعلم لتحديد الإجابات.');
-    if(qs.length)askKey(code);
+    saveExam(ex);curCode=code;
+    const P=pendAll();if(P[code]){delete P[code];store.set('schCardPend',P)}
+    m.remove();drawScan();
+    toast('أُنشئ الاختبار. أضف الآن نموذج المعلم.');
+    if(qs.length)askKey(code,true);
   };
 }
 function openRecover(){
@@ -54037,14 +54073,14 @@ function printCard(st){
   else h+=`<label class="sub" style="display:block;margin:10px 0 4px">٤) المواد (اختر المطلوب فقط؛ كثرة المواد تُبطّئ التجهيز)</label>
   <div class="chips" style="margin:6px 0"><button type="button" class="chip" data-sall="1">تحديد الكل</button><button type="button" class="chip" data-sall="0">إلغاء التحديد</button></div>
   ${rg.map(g=>{const ks=subjG(st,g),n=ks.filter(x=>S.subs.includes(g+'|'+x)).length;return `<div class="gsub"><div class="gsh"><b>${gname(st,g)}</b><span class="sub">${n} / ${ks.length}</span><button type="button" class="chip" data-gsall="${g}:1">الكل</button><button type="button" class="chip" data-gsall="${g}:0">لا شيء</button></div>
-  <div class="chips">${ks.map(x=>{const on=S.subs.includes(g+'|'+x);return `<button type="button" class="chip${on?' on':''}" data-sub="${esc(g+'|'+x)}">${on?'✓ ':''}${esc(x)}</button>${isCustomSub(st,x)?`<button type="button" class="chip" data-dsub="${esc(x)}" title="حذف المادة المضافة">✕</button>`:''}`}).join('')||'<span class="sub">لا مواد لهذا الصف</span>'}</div></div>`}).join('')}
-  <p class="sub">المختار: ${S.subs.length} من ${subKeys(st).length} مادة (كل صف على حدة).</p>
+  <div class="chips">${ks.map(x=>{const on=S.subs.includes(g+'|'+x),dn=!!doneOf(st)[g+'|'+x];return `<button type="button" class="chip${on?' on':''}${dn?' done':''}" data-sub="${esc(g+'|'+x)}">${on?'✓ ':''}${esc(x)}${dn?' 🖨':''}</button>${isCustomSub(st,x)?`<button type="button" class="chip" data-dsub="${esc(x)}" title="حذف المادة المضافة">✕</button>`:''}`}).join('')||'<span class="sub">لا مواد لهذا الصف</span>'}</div></div>`}).join('')}
+  <p class="sub">المختار: ${S.subs.length} من ${subKeys(st).length} مادة (كل صف على حدة).${Object.keys(doneOf(st)).length?' · 🖨 = تمت طباعة كروتها <button type="button" class="chip" id="cDoneClr">مسح العلامات</button>':''}</p>
   <div class="rid" style="align-items:end"><label>إضافة مادة من عندك<input type="text" id="cNewSub" placeholder="اسم المادة"></label><button type="button" class="btn sec sm" id="cAddSub">إضافة</button></div>`;
   h+=`<p class="sub">الكرت موحّد: ٦٠ اختيارًا · ٤٠ صح/خطأ · صف درجة المقالي (١–٢٥) · دائرتا غائب/غاش. أما عدد ما يُصحَّح فيحدّده المعلم عند إنشاء الاختبار في التطبيق.</p>
   <div class="rid"><label>شعار الترويسة (صورة تضيفها أنت)<input type="file" id="cLogo" accept="image/*"></label></div>
   ${(store.get('schCard')||{}).logo==='none'?'<p class="sub">الشعار معطّل. ارفع صورة لإعادته.</p>':`<p class="sub">الشعار: <img src="${(store.get('schCard')||{}).logo||SC_LOGO}" style="height:28px;vertical-align:middle"> <button type="button" class="btn sec sm" id="cLogoDel">إزالة</button></p>`}
   <label class="sub" style="display:block;margin:6px 0"><input type="checkbox" id="cKey" ${S.keyCard?'checked':''}> إضافة ورقة «نموذج المعلم» قبل كروت كل مادة</label>
-  ${S.subs.length?`<p class="sub">رمز المادة المطبوع على الكرت: ${subNames().map(x=>esc(x)+' = <b dir="ltr">'+st+String(allSubs(st).indexOf(x)+1).padStart(3,'0')+'</b>').join(' · ')}</p>`:''}
+  ${S.subs.length?`<p class="sub">عند المعاينة تُضاف المواد المختارة تلقائيًا إلى قائمة التصحيح (اختبار بكرت المدرسة) بنوع الكرت ورمز المادة، وتحدّد درجاتها هناك.</p>`:''}
   <div class="bar"><button type="button" class="btn grow" id="goCards">معاينة وطباعة كروت الإجابة</button></div></div>
   <div class="card"><b>٤ · الملصقات والكشوف</b>
   <p class="sub">تُطبع للجنة المحددة أعلاه (أو كل اللجان إن لم تُحدَّد).</p>
@@ -54399,7 +54435,15 @@ function bagCard(){
 
 /* ---------- المعاينة والطباعة ---------- */
 const DIM={W:794,H:1123,PW:595.28,PH:841.89};
-function preview(title,pages,fname){
+const doneOf=st=>((store.get('schCardDone')||{})[st])||{};
+function markDone(st,keys){const d=store.get('schCardDone')||{};d[st]=d[st]||{};keys.forEach(k=>{d[st][k]=Date.now()});store.set('schCardDone',d)}
+function regPending(st,keys){
+  const P=store.get('schCardPend')||{},all=allSubs(st),ex=allExams(),tp=S.tpl||1;let n=0;
+  keys.forEach(k=>{const subj=skN(k),code=String(st)+String(all.indexOf(subj)+1).padStart(3,'0');
+    if(ex[code])return;if(P[code]){P[code].tpl=tp;return}
+    P[code]={code,subj,tpl:tp,title:subj+(STG[st]?' — '+STG[st]:''),ts:Date.now()};n++});
+  store.set('schCardPend',P);return n}
+function preview(title,pages,fname,onUse){
   if(!pages.length){alert('لا توجد صفحات للطباعة. تأكد من اختيار المواد والطلاب.');return}
   const ov=document.createElement('div');ov.className='rolov';let cur=0;
   ov.innerHTML=`<div class="card" style="max-width:460px;width:94vw;max-height:94vh;overflow:auto;text-align:center"><b>${esc(title)}</b><p class="sub" id="pvN" style="margin:2px 0"></p><div class="spvw"><div class="spvi"></div></div>
@@ -54409,14 +54453,17 @@ function preview(title,pages,fname){
   document.body.appendChild(ov);show(0);
   ov.querySelector('#pvNx').onclick=()=>show(cur-1);ov.querySelector('#pvPv').onclick=()=>show(cur+1);
   ov.querySelector('#pvX').onclick=()=>ov.remove();
-  ov.querySelector('#pvPdf').onclick=async()=>{if(window.LJ&&LJ.gate&&!LJ.gate('school'))return;const h=hostPrint(pages);ov.remove();await printAsPdf(pages,DIM,fname);h.remove()};
+  ov.querySelector('#pvPdf').onclick=async()=>{if(window.LJ&&LJ.gate&&!LJ.gate('school'))return;if(onUse)onUse();const h=hostPrint(pages);ov.remove();await printAsPdf(pages,DIM,fname);h.remove()};
   ov.querySelector('#pvPrint').onclick=()=>{
     if(window.LJ&&LJ.gate&&!LJ.gate('school'))return;
+    if(onUse)onUse();
     ov.remove();
     if(IS_IOS()){const h=hostPrint(pages);printAsPdf(pages,DIM,fname).then(()=>h.remove());return}
-    const h=hostPrint(pages);document.body.classList.add('sprint');
-    window.addEventListener('afterprint',()=>{document.body.classList.remove('sprint');h.remove()},{once:true});
-    setTimeout(()=>window.print(),50)};
+    const B=pages.length>20?busyStart('جارٍ تجهيز '+toAr(String(pages.length))+' صفحة للطباعة… قد يستغرق ذلك دقيقة أو أكثر مع الأعداد الكبيرة، يُرجى الانتظار'):null;
+    if(B){const o=document.querySelector('.busy');if(o)o.onclick=()=>B.end();setTimeout(()=>B.end(),600000)}
+    (B?B.ready():Promise.resolve()).then(()=>{const h=hostPrint(pages);document.body.classList.add('sprint');
+      window.addEventListener('afterprint',()=>{document.body.classList.remove('sprint');h.remove();if(B)B.end()},{once:true});
+      setTimeout(()=>window.print(),50)})};
 }
 function hostPrint(pages){
   const h=document.createElement('div');h.id='schPrint';pages.forEach(p=>h.appendChild(p));document.body.appendChild(h);
@@ -54470,12 +54517,13 @@ document.addEventListener('click',e=>{
   else if(t.dataset.frm){const k=t.dataset.frm,pg=formPages(st,k);preview(FRM_T[k],pg,FRM_T[k].replace(/ /g,'_')+'.pdf')}
   else if(t.dataset.scope){S.scope=t.dataset.scope;S.scopeVal='';S.subs=[];render()}
   else if(t.id==='cLogoDel'){const c=store.get('schCard')||{};c.logo='none';store.set('schCard',c);render()}
+  else if(t.id==='cDoneClr'){const d=store.get('schCardDone')||{};delete d[st];store.set('schCardDone',d);render()}
   else if(t.id==='goCards'){
     if(!reqInfo())return;
     if(S.scope==='grade'&&!S.scopeVal){alert('اختر الصف أولًا');return}
     if(!S.subs.length){alert('اختر مادة واحدة على الأقل');return}
     
-    const B=busyStart('جارٍ تجهيز كروت الإجابة…');B.ready().then(()=>{let pg;try{pg=cardPages(st)}finally{B.end()}preview('كروت الإجابة — '+(S.fmt==='en'?'نموذج إنجليزي':'نموذج عربي'),pg,cardFile(st))})}
+    const B=busyStart('جارٍ تجهيز كروت الإجابة…');B.ready().then(()=>{let pg;try{pg=cardPages(st);regPending(st,S.subs.slice())}finally{B.end()}preview('كروت الإجابة — '+(S.fmt==='en'?'نموذج إنجليزي':'نموذج عربي'),pg,cardFile(st),(()=>{const ks=S.subs.slice();return()=>{markDone(st,ks);if(Q('#sch'))render()}})())})}
   else if(t.id==='comCsv'){const C=resolve(st);dl('لجان_'+(STG[st]||'')+'.csv','\ufeff'+['رقم اللجنة,الفصل,المقر,عدد الطلاب,جلوس من,جلوس إلى'].concat(C.map(c=>[c.no,c.name,c.venue,c.members.length,c.from,c.to].map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(','))).join('\n'),'text/csv')}
   else if(t.dataset.doc){
     const k=t.dataset.doc,f={lbl:()=>labelPages(st),com:()=>comPages(st),call:()=>callPages(st)}[k],T={lbl:'ملصقات الطلاب',com:'ملصقات أسماء اللجان',call:'كشوف المناداة'}[k];
@@ -55124,7 +55172,7 @@ window.__acc={mk,renum,openAcd,later};later();
 
 /* ترحيل نور: كل الاختبارات التي لها نتائج في قائمة واحدة داخل نافذة نور (بلا إغلاقها) */
 function noorItems(){const all=allExams(),old=curCode,items=[];
-  try{Object.keys(all).sort((a,b)=>(all[b].ts||0)-(all[a].ts||0)).forEach(c=>{const ex=all[c];if(!Object.keys(ex.results||{}).length)return;curCode=c;
+  try{Object.keys(all).sort((a,b)=>(all[b].ts||0)-(all[a].ts||0)).forEach(c=>{const ex=all[c];if(!Object.keys(ex.results||{}).length)return;if(isSch(ex)&&needKey(ex))return;curCode=c;
     const prev=RFSEL[c];let cl=[];try{cl=examClasses(ex)}catch(e){}
     const opts=cl.length>1?cl:[null];
     opts.forEach(k=>{if(k)RFSEL[c]=k;else delete RFSEL[c];let rows=[];try{rows=noorRows()}catch(e){}

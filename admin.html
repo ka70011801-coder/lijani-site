@@ -1,0 +1,48 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>إدارة المشتركين — تصحيح لجاني</title>
+<style>
+body{font-family:Tahoma,Arial,sans-serif;background:#f1f6f3;color:#1b2b24;margin:0;padding:14px}
+.w{max-width:1000px;margin:auto}h1{font-size:20px;color:#0b3d2e}
+.card{background:#fff;border-radius:12px;padding:14px;margin:10px 0;box-shadow:0 1px 4px #0001}
+input,select{padding:9px;border:1px solid #b9c8c1;border-radius:8px;font-size:14px;margin:3px}
+button{padding:8px 12px;border:0;border-radius:8px;background:#0b6b4f;color:#fff;cursor:pointer;font-size:13px;margin:2px}
+button.r{background:#b3261e}button.g{background:#e6efe9;color:#0b3d2e}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:8px 6px;border-bottom:1px solid #e3ece7;text-align:right}
+.ok{color:#0b6b4f;font-weight:bold}.w7{color:#b26a00;font-weight:bold}.ex{color:#b3261e;font-weight:bold}
+#msg{min-height:22px;font-weight:bold}.s{display:flex;gap:10px;flex-wrap:wrap;margin:6px 0}.s b{background:#e6efe9;padding:6px 12px;border-radius:8px}
+.tw{overflow-x:auto}
+</style></head><body><div class="w">
+<h1>إدارة المشتركين</h1><div id="msg"></div>
+<div class="card" id="lg"><b>دخول المشرف</b><br><input id="e" type="email" dir="ltr" placeholder="البريد"><input id="p" type="password" dir="ltr" placeholder="كلمة المرور"><button id="in">دخول</button></div>
+<div id="ap" hidden>
+<div class="card"><b>تفعيل / تجديد لمشترك</b><br><input id="ae" type="email" dir="ltr" placeholder="بريد المشترك"><select id="pl"></select><input id="ar" placeholder="مرجع الدفع (اختياري)"><button id="ab">تفعيل</button></div>
+<div class="card"><div class="s" id="st"></div><input id="q" placeholder="بحث بالبريد أو الجوال" style="width:min(320px,100%)"><select id="f"><option value="">الكل</option><option value="act">فعّال</option><option value="soon">ينتهي خلال ٧ أيام</option><option value="exp">منتهٍ</option></select><button class="g" id="rf">تحديث</button><button class="g" id="out">خروج</button>
+<div class="tw"><table><thead><tr><th>البريد</th><th>الجوال</th><th>الباقة</th><th>ينتهي</th><th>المتبقي</th><th>إجراءات</th></tr></thead><tbody id="tb"></tbody></table></div></div></div>
+</div>
+<script>
+var U='https://btfivowxawsxvjjptjug.supabase.co',K='sb_publishable_fbB82BEPTXL57ywzq6DPzA_s0g9nUxq',S=null,ROWS=[],$=function(i){return document.getElementById(i)};
+function msg(t,bad){$('msg').textContent=t||'';$('msg').style.color=bad?'#b3261e':'#0b6b4f'}
+function rpc(n,a){return fetch(U+'/rest/v1/rpc/'+n,{method:'POST',headers:{apikey:K,Authorization:'Bearer '+S,'Content-Type':'application/json'},body:JSON.stringify(a||{})}).then(function(r){return r.json()})}
+$('in').onclick=function(){fetch(U+'/auth/v1/token?grant_type=password',{method:'POST',headers:{apikey:K,'Content-Type':'application/json'},body:JSON.stringify({email:$('e').value.trim(),password:$('p').value})}).then(function(r){return r.json()}).then(function(j){
+ if(!j.access_token){msg('البريد أو كلمة المرور غير صحيحة',1);return}S=j.access_token;load(true)}).catch(function(){msg('تعذّر الاتصال',1)})};
+$('out').onclick=function(){S=null;$('ap').hidden=true;$('lg').hidden=false;$('p').value=''};
+function load(first){rpc('admin_subscribers').then(function(j){
+ if(!j.ok){msg('هذا الحساب ليس مشرفًا، أو لم يُنفَّذ ملف admin_subs.sql',1);S=null;return}
+ ROWS=j.rows||[];$('lg').hidden=true;$('ap').hidden=false;msg('');draw();
+ if(first)rpc('admin_plans').then(function(p){$('pl').innerHTML=(p||[]).map(function(x){return'<option value="'+x.id+'">'+x.name+' ('+x.days+' يومًا)</option>'}).join('')})})}
+function fmt(d){return d?String(d).slice(0,10):'—'}
+function draw(){var q=$('q').value.trim().toLowerCase(),f=$('f').value,n=0,a=0,w=0,x=0,h='';
+ ROWS.forEach(function(r){var act=r.status==='active'&&r.days_left>0,soon=act&&r.days_left<=7;
+  if(r.status||r.ends_at){if(act)a++;if(soon)w++;if(!act)x++}
+  if(!r.ends_at&&!r.status)return; n++;
+  if(q&&(r.email||'').toLowerCase().indexOf(q)<0&&String(r.phone||'').indexOf(q)<0)return;
+  if(f==='act'&&!act)return;if(f==='soon'&&!soon)return;if(f==='exp'&&act)return;
+  var cls=!act?'ex':soon?'w7':'ok',dl=!act?(r.status==='cancelled'?'موقوف':'منتهٍ'):r.days_left+' يومًا';
+  h+='<tr><td dir="ltr">'+r.email+'</td><td dir="ltr">'+(r.phone||'')+'</td><td>'+(r.plan_id||'')+(r.kind==='trial'?' (تجربة)':'')+'</td><td>'+fmt(r.ends_at)+'</td><td class="'+cls+'">'+dl+'</td><td><button data-a="x30" data-e="'+r.email+'">+30 يومًا</button><button data-a="x365" data-e="'+r.email+'">+سنة</button><button class="r" data-a="c" data-e="'+r.email+'">إيقاف</button></td></tr>'});
+ $('tb').innerHTML=h||'<tr><td colspan="6">لا يوجد نتائج</td></tr>';$('st').innerHTML='<b>المشتركون: '+n+'</b><b>فعّال: '+a+'</b><b>ينتهي قريبًا: '+w+'</b><b>منتهٍ/موقوف: '+x+'</b>'}
+$('q').oninput=draw;$('f').onchange=draw;$('rf').onclick=function(){load()};
+$('tb').onclick=function(ev){var b=ev.target;if(!b.dataset||!b.dataset.a)return;var e=b.dataset.e,a=b.dataset.a;
+ if(a==='c'){if(!confirm('إيقاف اشتراك '+e+'؟'))return;rpc('admin_cancel',{p_email:e}).then(function(j){msg(j.ok?'تم الإيقاف':'تعذّر',!j.ok);load()})}
+ else{var d=a==='x30'?30:365;if(!confirm('إضافة '+d+' يومًا لـ '+e+'؟'))return;rpc('admin_extend',{p_email:e,p_days:d}).then(function(j){msg(j.ok?'تمت الإضافة':(j.error==='no_subscription'?'لا يوجد اشتراك سابق، استخدم «تفعيل»':'تعذّر'),!j.ok);load()})}};
+$('ab').onclick=function(){var e=$('ae').value.trim();if(!e)return msg('اكتب بريد المشترك',1);if(!confirm('تفعيل الباقة المختارة لـ '+e+'؟'))return;
+ rpc('admin_activate',{p_email:e,p_plan:$('pl').value,p_ref:$('ar').value}).then(function(j){if(j.ok){msg('تم التفعيل حتى '+fmt(j.ends_at));$('ae').value='';load()}else msg(j.error==='not_found'?'لا يوجد حساب بهذا البريد، يجب أن يسجّل أولًا':'تعذّر التفعيل',1)})};
+</script></body></html>
