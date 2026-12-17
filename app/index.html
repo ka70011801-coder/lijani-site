@@ -55717,11 +55717,11 @@ function css(){var s=document.createElement('style');s.textContent='html.ljlock 
 function show(why,kind){
  if(!box){box=document.createElement('div');box.id='ljwin';document.body.appendChild(box)}
  var T={checking:['جارٍ التحقق من الاشتراك…',''],signup:['إنشاء حساب جديد','أنشئ حسابًا ببريدك وكلمة مرور (٦ أحرف على الأقل). بعد الإنشاء يتواصل معنا لتفعيل الاشتراك.'],login:['تسجيل الدخول','سجّل الدخول بحسابك المشترك لفتح نسخة الويندوز.'],expired:['انتهى الاشتراك','انتهت صلاحية اشتراك هذا الحساب أو لا يوجد اشتراك فعّال. للاشتراك: افتح تطبيق «تصحيح لجاني» على الآيفون أو الأندرويد، سجّل الدخول بنفس الحساب واشترك، ثم اضغط «إعادة التحقق» هنا. للمساعدة تواصل معنا:<br>البريد: <a href="mailto:'+SUP+'">'+SUP+'</a><br>الجوال/واتساب: <a href="https://wa.me/966555086263" target="_blank" dir="ltr">0555086263</a><br>ثم اضغط «إعادة التحقق».'],clock:['تم اكتشاف تغيير في تاريخ الجهاز','تاريخ الجهاز أقدم من آخر استخدام مسجّل. صحّح التاريخ ثم اتصل بالإنترنت واضغط «إعادة التحقق».'],grace:['يلزم التحقق عبر الإنترنت','لم يتم التحقق من الاشتراك منذ أكثر من ١٤ يومًا. اتصل بالإنترنت ثم اضغط «إعادة التحقق».'],net:['تعذّر الاتصال','يلزم الاتصال بالإنترنت لأول تفعيل على هذا الجهاز.'],err:['تعذّر التحقق',why||'']}[kind]||['','']; 
- var form=kind==='signup'?'<input id="ljE" type="email" dir="ltr" placeholder="البريد الإلكتروني"><input id="ljP" type="password" dir="ltr" placeholder="كلمة المرور"><input id="ljP2" type="password" dir="ltr" placeholder="أعد كتابة كلمة المرور"><div class="e" id="ljX"></div><button id="ljUp">إنشاء الحساب</button><button class="g" id="ljBk">لدي حساب</button>':kind==='login'?'<input id="ljE" type="email" dir="ltr" placeholder="البريد الإلكتروني"><input id="ljP" type="password" dir="ltr" placeholder="كلمة المرور"><div class="e" id="ljX"></div><button id="ljIn">دخول</button><p style="font-size:14px;margin-top:10px"><a href="#" id="ljNew">ليس لديك حساب؟ أنشئ حسابًا</a><br><a href="https://lijani.org/reset.html" target="_blank">نسيت كلمة المرور؟</a></p>':'<div class="e" id="ljX">'+(why&&kind!=='err'?'':'')+'</div>';
+ var form=kind==='signup'?'<input id="ljE" type="email" dir="ltr" placeholder="البريد الإلكتروني"><input id="ljP" type="password" dir="ltr" placeholder="كلمة المرور"><input id="ljP2" type="password" dir="ltr" placeholder="أعد كتابة كلمة المرور"><div class="e" id="ljX"></div><button id="ljUp">إنشاء الحساب</button><button class="g" id="ljBk">لدي حساب</button>':kind==='login'?'<input id="ljE" type="email" dir="ltr" placeholder="البريد الإلكتروني"><input id="ljP" type="password" dir="ltr" placeholder="كلمة المرور"><div class="e" id="ljX"></div><button id="ljIn">دخول</button><p style="font-size:14px;margin-top:10px"><a href="#" id="ljNew">ليس لديك حساب؟ أنشئ حسابًا</a><br><a href="https://lijani.org/reset.html" target="_blank">نسيت كلمة المرور؟</a><br><a href="#" id="ljInstLk">⬇ تثبيت البرنامج على الجهاز</a></p>':'<div class="e" id="ljX">'+(why&&kind!=='err'?'':'')+'</div>';
  var btns=kind==='checking'?'':(kind==='login'?'':'<button id="ljRe">إعادة التحقق</button><button class="g" id="ljOut">تبديل الحساب</button>');
  box.innerHTML='<div class="c"><h2>'+T[0]+'</h2><p>'+T[1]+'</p>'+form+btns+'</div>';
  var q=function(i){return box&&box.querySelector('#'+i)};
- if(q('ljIn'))q('ljIn').onclick=login;if(q('ljNew'))q('ljNew').onclick=function(ev){ev.preventDefault();show('','signup')};if(q('ljBk'))q('ljBk').onclick=function(){show('','login')};if(q('ljUp'))q('ljUp').onclick=signup;if(q('ljRe'))q('ljRe').onclick=function(){check(true)};
+ if(q('ljIn'))q('ljIn').onclick=login;if(q('ljInstLk'))q('ljInstLk').onclick=function(ev){ev.preventDefault();if(window.__ljInstallClick)window.__ljInstallClick()};if(q('ljNew'))q('ljNew').onclick=function(ev){ev.preventDefault();show('','signup')};if(q('ljBk'))q('ljBk').onclick=function(){show('','login')};if(q('ljUp'))q('ljUp').onclick=signup;if(q('ljRe'))q('ljRe').onclick=function(){check(true)};
  if(q('ljOut'))q('ljOut').onclick=function(){try{localStorage.removeItem('lj_sess')}catch(e){}lic=null;persist();show('','login')};
 }
 function signup(){var e=box.querySelector('#ljE').value.trim(),p=box.querySelector('#ljP').value,p2=box.querySelector('#ljP2').value,x=box.querySelector('#ljX');x.textContent='';
@@ -55764,6 +55764,605 @@ function boot(){css();H.classList.add('ljlock');show('','checking');
  window.addEventListener('online',function(){check()});
  setInterval(function(){if(!locked&&navigator.onLine!==false)check()},6*36e5)}
 if(document.body)boot();else document.addEventListener('DOMContentLoaded',boot);
+})();
+</script>
+<script>
+/*LJ-PREP*/
+/* ===== تحضير الدروس: الخطة الزمنية ← توزيع الفهرس ← مدرستي ===== */
+(function(){
+'use strict';
+try{
+if(window.__prep)return;
+const E=s=>(typeof esc==='function'?esc(s):String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])));
+const $=(s,r)=>(r||document).querySelector(s);
+const KS='prepS',KC='prepC';
+const MADRASATI='https://schools.madrasati.sa/';
+const SBU='https://btfivowxawsxvjjptjug.supabase.co',SBK='sb_publishable_fbB82BEPTXL57ywzq6DPzA_s0g9nUxq';
+const DAYS=[['sunday','الأحد'],['monday','الاثنين'],['tuesday','الثلاثاء'],['wednesday','الأربعاء'],['thursday','الخميس']];
+const TYPES=[['study','دراسة'],['holiday','إجازة / توقف'],['exam','اختبارات']];
+const DEFS={tab:1,calId:'',region:'',eduDept:'',term:'',weeks:[],confirmed:false,sel:{stage:'',grade:'',subject:'',term:''},items:[],perWeek:5,dist:{},distKey:'',teacher:{name:'',g:'f'},principal:{name:'',g:'f'},title:'',mode:'auto',sched:{},slots:[],adm:{scope:'all_regions',region:'',dept:'',term:''},send:{wk:0,inc:{tasks:1,strat:1,skills:1,enrich:1,done:1,book:1},classes:[],sel:[],extra:{},prev:false,pdf:false}};
+function load(){let s=null;try{s=JSON.parse(localStorage.getItem(KS))}catch(e){}return Object.assign({},JSON.parse(JSON.stringify(DEFS)),s||{})}
+let S=load(),IMG=null,DBCAL=null,CAT=null,CONT={},ov=null,busy=false;
+try{CONT=JSON.parse(localStorage.getItem(KC))||{}}catch(e){CONT={}}
+function save(){try{localStorage.setItem(KS,JSON.stringify(S))}catch(e){}}
+function saveC(){try{localStorage.setItem(KC,JSON.stringify(CONT))}catch(e){}}
+
+/* ---------- Supabase ---------- */
+const sess=()=>{try{return JSON.parse(localStorage.getItem('lj_sess'))}catch(e){return null}};
+const uid=()=>{const s=sess();try{return JSON.parse(atob(s.access_token.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))).sub}catch(e){return null}};
+async function sb(path,o){
+  o=o||{};let ss=sess();
+  const go=tok=>fetch(SBU+'/rest/v1/'+path,{method:o.method||'GET',body:o.body?JSON.stringify(o.body):undefined,headers:Object.assign({apikey:SBK,Authorization:'Bearer '+(tok||SBK),'Content-Type':'application/json'},o.prefer?{Prefer:o.prefer}:{})});
+  let r=await go(ss&&ss.access_token);
+  if(r.status===401&&ss&&ss.refresh_token){
+    try{const t=await fetch(SBU+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:SBK,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:ss.refresh_token})});
+      const j=await t.json();if(j&&j.access_token){ss.access_token=j.access_token;if(j.refresh_token)ss.refresh_token=j.refresh_token;ss.exp=Date.now()+((j.expires_in||3600)*1000);localStorage.setItem('lj_sess',JSON.stringify(ss));r=await go(ss.access_token)}}catch(e){}
+  }
+  if(!r.ok){const e=new Error('HTTP '+r.status);e.status=r.status;throw e}
+  const tx=await r.text();return tx?JSON.parse(tx):null;
+}
+const q=encodeURIComponent;
+let ISADM=null;
+async function checkAdmin(){
+  if(ISADM!==null)return ISADM;const ss=sess();if(!ss||!ss.access_token){return false}
+  try{const r=await fetch(SBU+'/rest/v1/rpc/is_admin',{method:'POST',headers:{apikey:SBK,Authorization:'Bearer '+ss.access_token,'Content-Type':'application/json'},body:'{}'});ISADM=r.ok&&(await r.json())===true}catch(e){ISADM=false}
+  return ISADM;
+}
+async function loadCalendars(){
+  if(DBCAL)return DBCAL;
+  try{DBCAL=(await sb('region_term_calendars?select=id,region_name,education_dept,term_name,total_active_weeks,scope_type&order=region_name.asc&limit=300'))||[]}
+  catch(e){try{DBCAL=(await sb('region_term_calendars?select=id,region_name,education_dept,term_name,total_active_weeks&order=region_name.asc&limit=300'))||[]}catch(e2){DBCAL=[]}}
+  return DBCAL;
+}
+const calLabel=r=>(r.scope_type==='all_regions'?'🌍 للجميع — ':'')+[r.region_name,r.education_dept,r.term_name].filter(Boolean).join(' — ');
+async function loadCatalog(){
+  if(CAT)return CAT;
+  let rows=null;
+  try{rows=await sb('curriculum_catalog?select=*&limit=2000')}catch(e){try{rows=await sb('curriculum_lessons?select=stage,grade,subject,term_name&limit=1000')}catch(e2){rows=[]}}
+  const seen={};CAT=[];(rows||[]).forEach(r=>{const k=[r.stage,r.grade,r.subject,r.term_name].join('|');if(!seen[k]){seen[k]=1;CAT.push(r)}});
+  return CAT;
+}
+const uniq=a=>[...new Set(a.filter(Boolean))];
+
+/* ---------- أدوات ---------- */
+const AR='٠١٢٣٤٥٦٧٨٩',ar=n=>String(n).replace(/[0-9]/g,d=>AR[+d]);
+const fmtD=d=>{if(!d)return'';const m=String(d).match(/^(\d{4})-(\d{2})-(\d{2})$/);return m?ar(m[3]+'/'+m[2]+'/'+m[1]):E(d)};
+const wLabel=g=>g==='m'?['المعلم','المدير']:['المعلمة','المديرة'];
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const activeWeeks=()=>S.weeks.filter(w=>w.on);
+const lineItems=t=>String(t||'').split(/\n+/).map(x=>x.replace(/^\s*[\d\u0660-\u0669]+\s*[-.)\u060c:]\s*/,'').trim()).filter(Boolean).map(t=>({t,p:1}));
+function toastP(m){try{if(typeof toast==='function')return toast(m)}catch(e){}alert(m)}
+const weekKey=()=>activeWeeks().map(w=>w.n).join(',');
+function distribute(){
+  const W=activeWeeks(),cap=Math.max(1,+S.perWeek||1);
+  if(!W.length){toastP('أكّد الأسابيع الفعّالة أولًا من القسم الأول');return false}
+  if(!S.items.length){toastP('حمّل دروس المادة أو أدخلها أولًا');return false}
+  const d={};let wi=0,used=0;
+  S.items.forEach(it=>{const p=Math.max(1,+it.p||1);if(used>0&&used+p>cap&&wi<W.length-1){wi++;used=0}(d[W[wi].n]=d[W[wi].n]||[]).push(it);used+=p});
+  S.dist=d;S.distKey=weekKey();save();return true;
+}
+
+/* ---------- التحضير اليدوي: حصص الأسبوع والتعميم ---------- */
+const dayAr=d=>(DAYS.find(x=>x[0]===d)||[0,d])[1];
+const pcOf=i=>Math.max(1,+((S.items[i]||{}).p)||1);
+function buildSlots(){
+  const old={};(S.slots||[]).forEach(x=>{old[x.w+'|'+x.d+'|'+x.p]=x});
+  const out=[];
+  activeWeeks().forEach(w=>DAYS.forEach(d=>(S.sched[d[0]]||[]).slice().sort((a,b)=>a-b).forEach(p=>{
+    const o=old[w.n+'|'+d[0]+'|'+p];out.push(o?o:{w:w.n,d:d[0],p,i:-1,lock:false,rem:0})
+  })));
+  return out;
+}
+/* يعيد حساب الحصص غير المثبّتة ابتداءً من الفهرس from، متابعةً لما قبلها */
+function recompute(from){
+  const L=S.slots;let nxt=null;
+  if(from>0&&L[from-1]&&L[from-1].i>=0)nxt={i:L[from-1].i,rem:L[from-1].rem};
+  for(let k=from;k<L.length;k++){
+    const s=L[k];
+    if(s.lock){nxt={i:s.i,rem:s.rem};continue}
+    if(!nxt){s.i=-1;s.rem=0;continue}
+    while(nxt.rem<=0){nxt.i++;nxt.rem=nxt.i<S.items.length?pcOf(nxt.i):0;if(nxt.i>=S.items.length)break}
+    if(nxt.i>=S.items.length){s.i=-1;s.rem=0;continue}
+    s.i=nxt.i;nxt.rem--;s.rem=nxt.rem;
+  }
+}
+function setSlot(k,v){
+  const s=S.slots[k];if(!s)return;
+  if(v===''||v==null){s.lock=false;s.i=-1;s.rem=0;recompute(k)}
+  else{s.i=+v;s.lock=true;s.rem=pcOf(s.i)-1;recompute(k+1)}
+  save();
+}
+const manualCount=()=>(S.slots||[]).filter(x=>x.i>=0).length;
+function parseWeeksText(t){
+  const out=[];
+  String(t||'').split(/\n+/).map(x=>x.trim()).filter(Boolean).forEach(line=>{
+    const d=line.match(/\d{1,4}[\/\-.]\d{1,2}(?:[\/\-.]\d{1,4})?/g)||[];
+    const type=/إجاز|عطل|توقف/.test(line)?'holiday':/اختبار|امتحان/.test(line)?'exam':'study';
+    let lab=line.replace(/\d{1,4}[\/\-.]\d{1,2}(?:[\/\-.]\d{1,4})?/g,' ').replace(/[|،,؛;\t]+/g,' ').replace(/\s+/g,' ').trim();
+    out.push({n:out.length+1,label:lab||('الأسبوع '+ar(out.length+1)),start:d[0]||'',end:d[1]||'',type,on:type==='study'});
+  });
+  return out;
+}
+
+/* ---------- الواجهة ---------- */
+const css=document.createElement('style');
+css.textContent=`
+#prepOv{position:fixed;inset:0;z-index:9400;background:var(--bg);overflow:auto;display:none;direction:rtl;-webkit-overflow-scrolling:touch}
+#prepOv.on{display:block}
+.pp-w{max-width:760px;margin:0 auto;padding:12px 14px 90px}
+.pp-top{display:flex;align-items:center;justify-content:space-between;gap:8px;position:sticky;top:0;background:var(--bg);padding:8px 0;z-index:2}
+.pp-top b{font-size:1.15em}
+.pp-x{border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:7px 12px;font:inherit;cursor:pointer}
+.pp-tabs{display:flex;gap:6px;margin:8px 0 12px}
+.pp-tab{flex:1;min-width:0;border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:9px 4px;font:inherit;font-size:.88em;font-weight:700;cursor:pointer;line-height:1.4}
+.pp-tab.on{border-color:var(--pri);background:var(--pri2);color:var(--pri)}
+.pp-card{background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:12px;margin-bottom:12px}
+.pp-card h3{margin:0 0 8px;font-size:1.02em}
+.pp-note{background:var(--pri2);border-radius:12px;padding:10px 12px;font-size:.9em;line-height:1.7;margin-bottom:12px}
+.pp-f{display:block;margin:8px 0 4px;font-weight:700;font-size:.9em}
+.pp-in,.pp-sel,.pp-ta{width:100%;padding:10px 12px;border:1.5px solid var(--line);border-radius:12px;font:inherit;background:var(--card);color:var(--ink);box-sizing:border-box}
+.pp-ta{min-height:130px;line-height:1.7}
+.pp-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.pp-btn{display:block;width:100%;padding:12px;border:0;border-radius:12px;background:var(--pri);color:#fff;font:inherit;font-weight:800;cursor:pointer;margin-top:10px;text-align:center;box-sizing:border-box}
+.pp-btn.sec{background:var(--card);color:var(--pri);border:2px solid var(--pri)}
+.pp-btn[disabled]{opacity:.45;cursor:not-allowed}
+.pp-img{display:block;width:100%;max-height:260px;object-fit:contain;background:#fff;border:1px solid var(--line);border-radius:12px;margin-top:8px}
+.pp-wk{border:1.5px solid var(--line);border-radius:12px;padding:8px;margin:7px 0;display:grid;grid-template-columns:30px 1fr;gap:6px;align-items:center}
+.pp-wk.off{opacity:.6}
+.pp-wk .n{font-weight:800;text-align:center}
+.pp-wk .g2{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr 96px 30px;gap:5px;align-items:center}
+.pp-wk input[type=text],.pp-wk select{width:100%;padding:7px 6px;border:1.5px solid var(--line);border-radius:9px;font:inherit;font-size:.85em;background:var(--card);color:var(--ink);box-sizing:border-box;min-width:0}
+.pp-pb{height:10px;border-radius:6px;background:var(--line);overflow:hidden;margin:8px 0 4px}.pp-pb i{display:block;height:100%;width:0;background:var(--pri);transition:width .25s}
+.pp-sm{font-size:.85em;color:var(--mut);line-height:1.6}
+.pp-dw{border:1.5px solid var(--line);border-radius:12px;padding:8px 10px;margin:6px 0;background:var(--card)}
+.pp-dw>b{display:block;margin-bottom:4px}
+.pp-dl{display:flex;gap:6px;align-items:center;margin:3px 0}.pp-dl span{flex:1;font-size:.92em;line-height:1.5}.pp-dl select{width:96px;padding:5px;border:1.5px solid var(--line);border-radius:8px;font:inherit;font-size:.8em;background:var(--card);color:var(--ink)}
+.pp-g{display:flex;gap:14px;margin:4px 0 6px}.pp-g label{display:flex;gap:5px;align-items:center;font-size:.9em}
+.pp-ck{display:flex;gap:8px;align-items:center;margin:6px 0;font-size:.95em}
+.pp-chip{display:inline-block;background:var(--pri2);color:var(--pri);border-radius:20px;padding:4px 10px;margin:3px;font-size:.88em}
+.pp-pv{overflow:hidden;border:1.5px solid var(--line);border-radius:10px;margin:8px 0;background:#e9e9e9}
+.pp-det{border:1.5px solid var(--line);border-radius:12px;padding:8px 10px;margin:6px 0;background:var(--card)}
+.pp-det summary{cursor:pointer;font-weight:700}
+.pp-det pre{white-space:pre-wrap;font:inherit;line-height:1.8;margin:8px 0 0}
+`;
+document.head.appendChild(css);
+
+function build(){
+  if(ov)return ov;
+  ov=document.createElement('div');ov.id='prepOv';ov.className='noprint';document.body.appendChild(ov);
+  ov.addEventListener('click',onClick);ov.addEventListener('change',onChange);ov.addEventListener('input',onInput);
+  return ov;
+}
+const TABN=['١. الخطة الزمنية','٢. توزيع الفهرس','٣. التحضير في مدرستي','٤. إرسال الخطة'];
+function render(){
+  build();
+  ov.innerHTML=`<div class="pp-w"><div class="pp-top"><b>📚 تحضير الدروس</b><button type="button" class="pp-x" data-a="close">إغلاق ✕</button></div>
+  <div class="pp-tabs">${TABN.map((t,i)=>`<button type="button" class="pp-tab${S.tab===i+1?' on':''}" data-a="tab" data-v="${i+1}">${t}</button>`).join('')}</div>
+  <div id="ppBody"></div></div>`;
+  paint();
+}
+function paint(){
+  const b=$('#ppBody',ov);if(!b)return;
+  const y=ov.scrollTop;
+  b.innerHTML=S.tab===1?viewPlan():S.tab===2?viewDist():S.tab===3?viewMad():viewSend();
+  if(S.tab===1)hydrateCal();if(S.tab===2)hydrateCat();
+  ov.scrollTop=y;
+}
+
+/* القسم ١ */
+function viewPlan(){
+  const W=S.weeks;
+  return `<div class="pp-note">اختر المنطقة أو الإدارة والفصل، وارفع صورة جدول توزيع الأسابيع لتكون أمامك أثناء المراجعة، ثم أكّد الأسابيع الدراسية والإجازات.</div>
+  <div class="pp-card"><h3>١) المنطقة / الإدارة التعليمية والفصل</h3><div id="ppCal"><div class="pp-sm">جارٍ تحميل التقاويم…</div></div></div>
+  ${ISADM?admView():''}
+  <div class="pp-card"><h3>٢) صورة جدول توزيع الأسابيع</h3>
+    <label class="pp-btn sec" for="ppFile" style="margin-top:0">${IMG?'تغيير الصورة':'رفع صورة الجدول'}</label>
+    <input type="file" id="ppFile" accept="image/*" hidden>
+    ${IMG?`<img class="pp-img" src="${IMG}" alt="جدول الأسابيع">`:''}
+    <div class="pp-sm" style="margin-top:6px">تبقى الصورة أمامك أثناء المراجعة. التعرّف التلقائي على النص من الصورة غير مفعّل في هذه النسخة؛ حمّل الأسابيع من التقويم المعتمد إن وُجد، أو أدخلها يدويًا.</div>
+  </div>
+  <div class="pp-card"><h3>٣) مراجعة الأسابيع وتأكيدها</h3>
+    <div class="pp-row"><button type="button" class="pp-btn sec" style="flex:1;margin:0" data-a="fromdb">تحميل من التقويم المحدد</button><button type="button" class="pp-btn sec" style="flex:1;margin:0" data-a="gen">إنشاء أسابيع بتاريخ البداية</button></div>
+    <div id="ppGen" hidden class="pp-row" style="margin-top:8px"><div style="flex:1"><label class="pp-f">بداية الفصل (أحد)</label><input class="pp-in" type="date" id="ppG0"></div><div style="width:90px"><label class="pp-f">الأسابيع</label><input class="pp-in" type="number" id="ppGn" value="18" min="1" max="30"></div><button type="button" class="pp-btn" style="width:90px;margin:26px 0 0" data-a="gen2">إنشاء</button></div>
+    ${W.map((w,i)=>`<div class="pp-wk${w.on?'':' off'}"><span class="n">${ar(w.n)}</span><input type="text" data-a="wl" data-i="${i}" value="${E(w.label)}" placeholder="اسم الأسبوع"><div class="g2"><input type="text" data-a="wf" data-i="${i}" value="${E(w.start)}" placeholder="من"><input type="text" data-a="wt" data-i="${i}" value="${E(w.end)}" placeholder="إلى"><select data-a="wy" data-i="${i}">${TYPES.map(t=>`<option value="${t[0]}"${w.type===t[0]?' selected':''}>${t[1]}</option>`).join('')}</select><input type="checkbox" data-a="wo" data-i="${i}"${w.on?' checked':''} aria-label="أسبوع فعّال"></div></div>`).join('')||'<div class="pp-sm" style="margin-top:10px">لا توجد أسابيع بعد.</div>'}
+    <button type="button" class="pp-btn sec" data-a="addw">+ إضافة أسبوع يدويًا</button>
+    <button type="button" class="pp-btn" data-a="confirm"${W.length?'':' disabled'}>${S.confirmed?'✓ تم الاعتماد — حفظ التعديلات':'تأكيد الأسابيع'}</button>
+    ${S.confirmed?`<div class="pp-sm" style="margin-top:6px">الأسابيع الفعّالة المعتمدة: <b>${ar(activeWeeks().length)}</b></div>`:''}
+    <button type="button" class="pp-btn sec" data-a="printw"${W.length?'':' disabled'}>طباعة / مشاركة الخطة الزمنية</button>
+  </div>`;
+}
+function admView(){
+  const a=S.adm,sp=a.scope==='specific_region';
+  return `<div class="pp-card" style="border-color:var(--pri)"><h3>🛠 لوحة المالك: نشر تقويم الأسابيع</h3>
+    <div class="pp-sm">تظهر لك وحدك. أدخل بيانات التقويم وأسابيعه (من البطاقة ٣ أدناه أو بلصق الجدول هنا)، ثم انشره ليراه المعلمون.</div>
+    <div class="pp-g"><label><input type="radio" name="asc" data-a="admsc" value="all_regions"${sp?'':' checked'}>لجميع المناطق</label><label><input type="radio" name="asc" data-a="admsc" value="specific_region"${sp?' checked':''}>لمنطقة معينة</label></div>
+    ${sp?`<label class="pp-f">المنطقة</label><input class="pp-in" id="ppAR" value="${E(a.region)}" placeholder="مثال: منطقة مكة المكرمة">`:''}
+    <label class="pp-f">الإدارة التعليمية (اختياري)</label><input class="pp-in" id="ppAD" value="${E(a.dept)}" placeholder="مثال: إدارة تعليم مكة">
+    <label class="pp-f">الفصل</label><input class="pp-in" id="ppAT" value="${E(a.term)}" placeholder="مثال: الفصل الدراسي الأول 1448هـ">
+    <label class="pp-f">لصق جدول الأسابيع (سطر لكل أسبوع: الاسم ثم التاريخ من وإلى، وكلمة «إجازة» أو «اختبارات» عند الحاجة)</label>
+    <textarea class="pp-ta" id="ppAdmT" placeholder="الأسبوع 1  1448/03/05  1448/03/09"></textarea>
+    <button type="button" class="pp-btn sec" data-a="admparse">تحليل النص إلى أسابيع</button>
+    <button type="button" class="pp-btn" data-a="pub"${S.confirmed&&S.weeks.length?'':' disabled'}>نشر كتقويم جديد</button>
+    <button type="button" class="pp-btn sec" data-a="pubupd"${S.confirmed&&S.weeks.length&&S.calId?'':' disabled'}>تحديث التقويم المحدد</button>
+    ${S.confirmed?'':'<div class="pp-sm" style="margin-top:6px">اعتمد الأسابيع من البطاقة ٣ لتفعيل أزرار النشر.</div>'}
+  </div>`;
+}
+async function publishCal(update){
+  const a=S.adm,u=uid();if(!ISADM||!u){toastP('هذه الميزة للمالك فقط');return}
+  if(!a.term.trim()){toastP('اكتب اسم الفصل');return}
+  if(a.scope==='specific_region'&&!a.region.trim()){toastP('اكتب اسم المنطقة');return}
+  const W=S.weeks;if(!W.length||!S.confirmed){toastP('اعتمد الأسابيع أولًا');return}
+  const body={region_name:a.scope==='all_regions'?'جميع المناطق':a.region.trim(),education_dept:a.dept.trim()||null,term_name:a.term.trim(),scope_type:a.scope,total_active_weeks:activeWeeks().length};
+  try{
+    let id=S.calId;
+    if(update&&id){await sb('region_term_calendars?id=eq.'+q(id),{method:'PATCH',prefer:'return=minimal',body});await sb('calendar_weeks?calendar_id=eq.'+q(id),{method:'DELETE',prefer:'return=minimal'})}
+    else{body.owner_id=u;const r=await sb('region_term_calendars',{method:'POST',prefer:'return=representation',body});id=r&&r[0]&&r[0].id;if(!id)throw new Error('no id')}
+    await sb('calendar_weeks',{method:'POST',prefer:'return=minimal',body:W.map((w,i)=>({calendar_id:id,week_number:i+1,label:w.label||('الأسبوع '+(i+1)),start_date_label:w.start||null,end_date_label:w.end||null,is_study_week:!!w.on}))});
+    DBCAL=null;S.calId=id;save();toastP(update?'تم تحديث التقويم':'تم نشر التقويم');paint();
+  }catch(e){toastP('تعذّر النشر ('+(e.status||'شبكة')+')')}
+}
+async function hydrateCal(){
+  const box=$('#ppCal',ov);if(!box)return;
+  let rows=await loadCalendars();if(!ov||S.tab!==1||!$('#ppCal',ov))return;
+  {const mine=String((typeof SCH==='function'?SCH():{}).edu||'').trim();
+   if(mine){const f=rows.filter(r=>r.scope_type!=='specific_region'||[r.region_name,r.education_dept].some(x=>x&&(mine.includes(x)||x.includes(mine))||false)||r.id===S.calId);if(f.length)rows=f}}
+  if(rows.length){
+    box.innerHTML=`<label class="pp-f">التقويم</label><select class="pp-sel" id="ppCalSel"><option value="">— اختر —</option>${rows.map(r=>`<option value="${E(r.id)}"${r.id===S.calId?' selected':''}>${E(calLabel(r))}</option>`).join('')}</select>`;
+  }else{
+    box.innerHTML=`<label class="pp-f">المنطقة / الإدارة التعليمية</label><input class="pp-in" id="ppReg" value="${E(S.region)}" placeholder="مثال: إدارة تعليم مكة المكرمة"><label class="pp-f">الفصل</label><input class="pp-in" id="ppTerm" value="${E(S.term)}" placeholder="مثال: الفصل الدراسي الثاني 1448هـ"><div class="pp-sm" style="margin-top:6px">لم تُحمَّل تقاويم من الخادم (قد لا تكون متاحة دون اتصال)، فأدخل البيانات يدويًا.</div>`;
+  }
+}
+async function weeksFromDb(){
+  const rows=await sb('calendar_weeks?select=id,week_number,label,start_date_label,end_date_label,is_study_week&calendar_id=eq.'+q(S.calId)+'&order=week_number.asc&limit=100');
+  return (rows||[]).map(r=>({id:r.id,n:r.week_number,label:r.label||'',start:r.start_date_label||'',end:r.end_date_label||'',type:r.is_study_week?'study':'holiday',on:!!r.is_study_week}));
+}
+
+/* القسم ٢ */
+function viewDist(){
+  const W=activeWeeks(),tL=wLabel(S.teacher.g),pL=wLabel(S.principal.g),has=Object.keys(S.dist).length>0&&S.distKey===weekKey();
+  const per=S.items.reduce((a,x)=>a+(+x.p||1),0);
+  return `<div class="pp-note">اختر المرحلة والصف والمادة لتحميل الفهرس، ووزّع الدروس على الأسابيع الفعّالة، وعدّل ما تريد، ثم اطبع أو شارك الملف بترويسة تحمل اسمك واسم ${pL[1]}.</div>
+  <div class="pp-card"><h3>طريقة التحضير</h3>
+    <div class="pp-g" style="flex-direction:column;gap:8px"><label><input type="radio" name="md" data-a="mode" value="auto"${S.mode==='auto'?' checked':''}>تلقائي: يوزّع الدروس على الأسابيع حسب الخطة الزمنية</label><label><input type="radio" name="md" data-a="mode" value="manual"${S.mode==='manual'?' checked':''}>يدوي: تختار الدرس في حصتك ويُعمَّم على الحصص التالية</label></div></div>
+  <div class="pp-card"><h3>١) الترويسة</h3>
+    <label class="pp-f">عنوان الكشف (اختياري)</label><input class="pp-in" id="ppTitle" value="${E(S.title)}" placeholder="مثال: توزيع منهج الرياضيات — الفصل الأول">
+    <label class="pp-f">اسم ${tL[0]}</label><div class="pp-g"><label><input type="radio" name="tg" data-a="tg" value="m"${S.teacher.g==='m'?' checked':''}>معلم</label><label><input type="radio" name="tg" data-a="tg" value="f"${S.teacher.g==='f'?' checked':''}>معلمة</label></div>
+    <input class="pp-in" id="ppTn" value="${E(S.teacher.name)}" placeholder="الاسم">
+    <label class="pp-f">اسم ${pL[1]}</label><div class="pp-g"><label><input type="radio" name="pg" data-a="pg" value="m"${S.principal.g==='m'?' checked':''}>مدير</label><label><input type="radio" name="pg" data-a="pg" value="f"${S.principal.g==='f'?' checked':''}>مديرة</label></div>
+    <input class="pp-in" id="ppPn" value="${E(S.principal.name)}" placeholder="الاسم">
+    <button type="button" class="pp-btn sec" data-a="saveprof">حفظ البيانات في حسابي</button>
+  </div>
+  <div class="pp-card"><h3>٢) مادة الفهرس</h3><div id="ppCat"><div class="pp-sm">جارٍ تحميل قائمة المواد…</div></div>
+    <label class="pp-f">الدروس (يمكنك التعديل أو الإدخال يدويًا — درس في كل سطر)</label>
+    <textarea class="pp-ta" id="ppLes" placeholder="درس في كل سطر">${E(S.items.map(x=>x.t).join('\n'))}</textarea>
+    <div class="pp-sm">الدروس: <b>${ar(S.items.length)}</b> · الحصص: <b>${ar(per)}</b> · الأسابيع الفعّالة: <b>${ar(W.length)}</b>${W.length?'':' — أكّد الأسابيع من القسم الأول'}</div>
+    <div class="pp-sm">ملاحظة: تعديل نص الدروس يدويًا يفصلها عن فهرس المنهج في الخادم (يُحفظ بالطباعة فقط).</div>
+    ${S.mode==='auto'?`<div class="pp-row" style="margin-top:8px"><label class="pp-f" style="margin:0">حصص المادة في الأسبوع</label><input class="pp-in" type="number" id="ppPer" min="1" max="20" value="${+S.perWeek||5}" style="width:90px"></div>
+    <button type="button" class="pp-btn" data-a="dist">توزيع تلقائي على الأسابيع</button>`:schedView()}
+  </div>
+  ${S.mode==='manual'?manualView():`<div class="pp-card"><h3>٣) التوزيع</h3>${has?W.map(w=>`<div class="pp-dw"><b>${E(w.label)||'الأسبوع '+ar(w.n)} <span class="pp-sm">${fmtD(w.start)}${w.end?' → '+fmtD(w.end):''}</span></b>${(S.dist[w.n]||[]).map((t,j)=>`<div class="pp-dl"><span>${E(t.t)}${(+t.p>1)?` <small class="pp-sm">(${ar(t.p)} حصص)</small>`:''}</span><select data-a="mv" data-w="${w.n}" data-j="${j}">${W.map(x=>`<option value="${x.n}"${x.n===w.n?' selected':''}>أسبوع ${ar(x.n)}</option>`).join('')}</select></div>`).join('')||'<div class="pp-sm">—</div>'}</div>`).join(''):`<div class="pp-sm">${Object.keys(S.dist).length?'تغيّرت الأسابيع الفعّالة، أعد التوزيع.':'لم يُوزَّع شيء بعد.'}</div>`}
+    <button type="button" class="pp-btn" data-a="print"${has?'':' disabled'}>طباعة / مشاركة PDF</button>
+    <button type="button" class="pp-btn sec" data-a="saveplan"${has?'':' disabled'}>حفظ الخطة في حسابي</button>
+  </div>`}`;
+}
+function schedView(){
+  const ps=[1,2,3,4,5,6,7,8];
+  return `<label class="pp-f">حصصك الأسبوعية لهذه المادة (ضع علامة على كل حصة تدرّسها)</label>
+  <div style="overflow:auto"><table style="width:100%;border-collapse:collapse;font-size:.85em"><thead><tr><th></th>${ps.map(p=>`<th style="padding:3px">${ar(p)}</th>`).join('')}</tr></thead><tbody>${DAYS.map(d=>`<tr><td style="padding:4px 6px;font-weight:700;white-space:nowrap">${d[1]}</td>${ps.map(p=>`<td style="text-align:center"><input type="checkbox" data-a="sc" data-d="${d[0]}" data-p="${p}"${(S.sched[d[0]]||[]).includes(p)?' checked':''}></td>`).join('')}</tr>`).join('')}</tbody></table></div>
+  <div class="pp-sm">حصص المادة في الأسبوع: <b>${ar(DAYS.reduce((a,d)=>a+(S.sched[d[0]]||[]).length,0))}</b></div>`;
+}
+function manualView(){
+  const W=activeWeeks(),L=S.slots||[],sc=DAYS.reduce((a,d)=>a+(S.sched[d[0]]||[]).length,0);
+  if(!W.length||!sc||!S.items.length)return `<div class="pp-card"><h3>٣) جدول التحضير اليدوي</h3><div class="pp-sm">${!W.length?'أكّد الأسابيع الفعّالة من القسم الأول. ':''}${!sc?'حدّد حصصك الأسبوعية أعلاه. ':''}${!S.items.length?'حمّل دروس المادة.':''}</div></div>`;
+  const opts=sel=>`<option value="">— اختر —</option>`+S.items.map((it,i)=>`<option value="${i}"${sel===i?' selected':''}>${ar(i+1)}. ${E(it.t)}</option>`).join('');
+  return `<div class="pp-card"><h3>٣) جدول التحضير اليدوي</h3>
+  <div class="pp-sm">اختر الدرس في أول حصة لك، فيُعمَّم تلقائيًا على الحصص التالية بحسب عدد حصص الدرس (${ar(S.items.reduce((a,x)=>a+(+x.p||1),0))} حصة للمادة) ثم ينتقل للدرس الذي يليه. غيّر أي حصة لتثبيتها (🔒) ويكمل التعميم منها. للمراجعة اختر نفس الدرس مرة أخرى.</div>
+  ${W.map(w=>{const ks=L.map((x,k)=>x.w===w.n?k:-1).filter(k=>k>=0);return `<div class="pp-dw"><b>${E(w.label)||'الأسبوع '+ar(w.n)} <span class="pp-sm">${fmtD(w.start)}${w.end?' → '+fmtD(w.end):''}</span></b>${ks.map(k=>{const x=L[k];return `<div class="pp-dl"><span>${dayAr(x.d)} · ح${ar(x.p)}${x.lock?' 🔒':''}</span><select data-a="sl" data-k="${k}" style="width:62%">${opts(x.i>=0?x.i:null)}</select></div>`}).join('')}</div>`}).join('')}
+  <div class="pp-sm">الحصص المعبّأة: <b>${ar(manualCount())}</b> من ${ar(L.length)}</div>
+  <button type="button" class="pp-btn" data-a="print"${manualCount()?'':' disabled'}>طباعة / مشاركة PDF</button>
+  <button type="button" class="pp-btn sec" data-a="saveplan"${manualCount()?'':' disabled'}>حفظ الخطة في حسابي</button>
+  </div>`;
+}
+async function hydrateCat(){
+  const box=$('#ppCat',ov);if(!box)return;
+  const rows=await loadCatalog();if(!ov||S.tab!==2||!$('#ppCat',ov))return;
+  if(!rows.length){box.innerHTML='<div class="pp-sm">لا يوجد فهرس منهج في الخادم الآن. أدخل الدروس يدويًا في الحقل التالي.</div>';return}
+  const o=(a,v)=>`<option value="">— اختر —</option>`+a.map(x=>`<option${x===v?' selected':''}>${E(x)}</option>`).join('');
+  const st=uniq(rows.map(r=>r.stage)),gr=uniq(rows.filter(r=>!S.sel.stage||r.stage===S.sel.stage).map(r=>r.grade)),
+    sj=uniq(rows.filter(r=>(!S.sel.stage||r.stage===S.sel.stage)&&(!S.sel.grade||r.grade===S.sel.grade)).map(r=>r.subject)),
+    tm=uniq(rows.filter(r=>(!S.sel.stage||r.stage===S.sel.stage)&&(!S.sel.grade||r.grade===S.sel.grade)&&(!S.sel.subject||r.subject===S.sel.subject)).map(r=>r.term_name));
+  box.innerHTML=`<div class="pp-row"><select class="pp-sel" id="cS" style="flex:1">${o(st,S.sel.stage)}</select><select class="pp-sel" id="cG" style="flex:1">${o(gr,S.sel.grade)}</select></div>
+  <div class="pp-row" style="margin-top:6px"><select class="pp-sel" id="cJ" style="flex:1">${o(sj,S.sel.subject)}</select><select class="pp-sel" id="cT" style="flex:1">${o(tm,S.sel.term)}</select></div>
+  <button type="button" class="pp-btn sec" data-a="lesdb"${S.sel.stage&&S.sel.grade&&S.sel.subject&&S.sel.term?'':' disabled'}>تحميل الفهرس</button>`;
+}
+async function lessonsFromDb(){
+  const s=S.sel;
+  const rows=await sb('curriculum_lessons?select=id,unit_title,order_index,lesson_title,periods_count&stage=eq.'+q(s.stage)+'&grade=eq.'+q(s.grade)+'&subject=eq.'+q(s.subject)+'&term_name=eq.'+q(s.term)+'&order=order_index.asc&limit=500');
+  return (rows||[]).map(r=>({id:r.id,t:r.lesson_title,p:Math.max(1,+r.periods_count||1),u:r.unit_title||''}));
+}
+function printHtml(mode){
+  const sc=(typeof SCH==='function'?SCH():{school:'',edu:''}),tL=wLabel(S.teacher.g),pL=wLabel(S.principal.g),W=mode==='weeks'?S.weeks:activeWeeks();
+  const TD='border:.3mm solid #111;padding:2mm',TH=TD+';background:#f1f1f1';
+  const man=mode!=='weeks'&&S.mode==='manual';
+  if(mode==='weeks'){
+    const tn={study:'دراسة',holiday:'إجازة / توقف',exam:'اختبارات'};
+    const rw=W.map((w,i)=>`<tr><td style="${TD};text-align:center;width:14mm">${ar(i+1)}</td><td style="${TD}">${E(w.label)}</td><td style="${TD};width:52mm">${fmtD(w.start)}${w.end?' – '+fmtD(w.end):''}</td><td style="${TD};width:30mm;text-align:center">${tn[w.type]||''}</td></tr>`).join('');
+    return `<div class="rp-pg" style="direction:rtl"><div style="display:flex;justify-content:space-between;font-weight:800;font-size:11pt;line-height:1.7"><div>${sc.edu?E(sc.edu)+'<br>':''}${sc.school?E(sc.school):''}</div><div style="text-align:center">${E(S.term||'الخطة الزمنية للفصل الدراسي')}</div><div style="text-align:left"><div>${tL[0]}: ${E(S.teacher.name)||'………'}</div><div>${pL[1]}: ${E(S.principal.name)||'………'}</div></div></div>
+    <table style="width:100%;border-collapse:collapse;margin-top:6mm;font-size:10.5pt"><thead><tr><th style="${TH}">م</th><th style="${TH}">الأسبوع</th><th style="${TH}">التاريخ</th><th style="${TH}">النوع</th></tr></thead><tbody>${rw}</tbody></table>
+    <div style="display:flex;justify-content:space-between;margin-top:14mm;font-weight:700"><div>${tL[0]}: ${E(S.teacher.name)||'………'}<br><br>التوقيع: ……………</div><div>${pL[1]}: ${E(S.principal.name)||'………'}<br><br>التوقيع: ……………</div></div></div>`;
+  }
+  const rows=W.map(w=>{const L=man?(S.slots||[]).filter(x=>x.w===w.n&&x.i>=0).map(x=>({t:dayAr(x.d)+' ح'+ar(x.p)+': '+((S.items[x.i]||{}).t||''),p:0})):(S.dist[w.n]||[]);return `<tr><td style="${TD};text-align:center;width:14mm">${ar(w.n)}</td><td style="${TD};width:44mm">${fmtD(w.start)}${w.end?' – '+fmtD(w.end):''}</td><td style="${TD}">${L.map(x=>E(x.t)).join('<br>')||'—'}</td><td style="${TD};text-align:center;width:14mm">${ar(man?L.length:L.reduce((a,x)=>a+(+x.p||1),0))}</td></tr>`}).join('');
+  return `<div class="rp-pg" style="direction:rtl"><div style="display:flex;justify-content:space-between;font-weight:800;font-size:11pt;line-height:1.7"><div>${sc.edu?E(sc.edu)+'<br>':''}${sc.school?E(sc.school):''}</div><div style="text-align:center">${E(S.title||'توزيع المنهج على الأسابيع')}</div><div style="text-align:left"><div>${tL[0]}: ${E(S.teacher.name)||'………'}</div><div>${pL[1]}: ${E(S.principal.name)||'………'}</div></div></div>
+  <table style="width:100%;border-collapse:collapse;margin-top:6mm;font-size:10.5pt"><thead><tr><th style="${TH}">الأسبوع</th><th style="${TH}">التاريخ</th><th style="${TH}">الدروس</th><th style="${TH}">الحصص</th></tr></thead><tbody>${rows}</tbody></table>
+  <div style="display:flex;justify-content:space-between;margin-top:14mm;font-weight:700"><div>${tL[0]}: ${E(S.teacher.name)||'………'}<br><br>التوقيع: ……………</div><div>${pL[1]}: ${E(S.principal.name)||'………'}<br><br>التوقيع: ……………</div></div></div>`;
+}
+function syncHead(){
+  const g=id=>($(id,ov)||{}).value;
+  if($('#ppTn',ov)){S.teacher.name=(g('#ppTn')||'').trim();S.principal.name=(g('#ppPn')||'').trim();S.title=(g('#ppTitle')||'').trim()}
+  save();
+}
+async function loadProfile(){
+  const u=uid();if(!u)return;
+  try{const r=await sb('teacher_prep_profiles?select=*&user_id=eq.'+q(u)+'&limit=1');const p=r&&r[0];
+    if(p){if(!S.teacher.name)S.teacher.name=p.teacher_name||'';if(!S.principal.name)S.principal.name=p.principal_name||'';S.teacher.g=p.gender==='male'?'m':'f';save();if(ov&&S.tab===2)paint()}}catch(e){}
+}
+async function saveProfile(){
+  syncHead();const u=uid();if(!u){toastP('سجّل الدخول بحسابك أولًا لحفظ البيانات');return}
+  const sc=(typeof SCH==='function'?SCH():{school:'',edu:''});
+  if(!S.teacher.name||!S.principal.name){toastP('اكتب اسمك واسم '+wLabel(S.principal.g)[1]);return}
+  if(!sc.school){toastP('أدخل اسم المدرسة من إعدادات التطبيق أولًا');return}
+  try{await sb('teacher_prep_profiles?on_conflict=user_id',{method:'POST',prefer:'resolution=merge-duplicates,return=minimal',body:{user_id:u,gender:S.teacher.g==='m'?'male':'female',teacher_name:S.teacher.name,principal_name:S.principal.name,school_name:sc.school,education_dept:sc.edu||null,updated_at:new Date().toISOString()}});toastP('تم حفظ البيانات في حسابك')}catch(e){toastP('تعذّر الحفظ ('+(e.status||'شبكة')+')')}
+}
+async function savePlan(){
+  const u=uid();if(!u){toastP('سجّل الدخول بحسابك أولًا لحفظ الخطة');return}
+  const s=S.sel;if(!S.calId||!s.stage||!s.grade||!s.subject){toastP('اختر التقويم من الخادم وفهرس المادة أولًا');return}
+  const rows=[];let skip=0,srows=[];
+  if(S.mode==='manual'){
+    const seen={};
+    (S.slots||[]).filter(x=>x.i>=0).forEach(x=>{const w=activeWeeks().find(y=>y.n===x.w),it=S.items[x.i];
+      if(w&&w.id&&it&&it.id){srows.push({w:w.id,d:x.d,p:x.p,l:it.id,auto:!x.lock});const k=w.id+'|'+it.id;if(!seen[k]){seen[k]=1;rows.push({w:w.id,l:it.id})}}else skip++});
+  }else activeWeeks().forEach(w=>(S.dist[w.n]||[]).forEach(it=>{if(w.id&&it.id)rows.push({w:w.id,l:it.id});else skip++}));
+  if(!rows.length){toastP('لا توجد دروس مرتبطة بالخادم (الأسابيع والدروس يجب أن تُحمَّل من الخادم)');return}
+  try{
+    const qs='user_id=eq.'+q(u)+'&calendar_id=eq.'+q(S.calId)+'&stage=eq.'+q(s.stage)+'&grade=eq.'+q(s.grade)+'&subject=eq.'+q(s.subject);
+    try{const old=await sb('teacher_weekly_plans?select=id&'+qs);if(old&&old.length)await sb('subject_schedule_slots?plan_id=in.('+old.map(o=>q(o.id)).join(',')+')',{method:'DELETE',prefer:'return=minimal'})}catch(e){}
+    await sb('teacher_weekly_plans?'+qs,{method:'DELETE',prefer:'return=minimal'});
+    const p=await sb('teacher_weekly_plans',{method:'POST',prefer:'return=representation',body:{user_id:u,calendar_id:S.calId,stage:s.stage,grade:s.grade,subject:s.subject}});
+    const pid=p&&p[0]&&p[0].id;if(!pid)throw new Error('no id');
+    await sb('weekly_plan_items',{method:'POST',prefer:'return=minimal',body:rows.map(r=>({plan_id:pid,calendar_week_id:r.w,lesson_id:r.l}))});
+    if(srows.length)await sb('subject_schedule_slots',{method:'POST',prefer:'return=minimal',body:srows.map(r=>({plan_id:pid,calendar_week_id:r.w,day_of_week:r.d,period_number:r.p,subject:s.subject,lesson_id:r.l,auto_filled_from_first_period:r.auto,prep_status:'pending'}))});
+    toastP('تم حفظ الخطة'+(skip?' — تُركت '+ar(skip)+' عناصر غير مرتبطة بالخادم':''));
+  }catch(e){toastP('تعذّر حفظ الخطة ('+(e.status||'شبكة')+')')}
+}
+
+/* القسم ٤: إرسال الخطة الأسبوعية */
+const SEND_ITEMS=[['tasks','المهام الأدائية',/مهام|[أاإ]دائ|[أاإ]داء/],['strat','الاستراتيجيات',/استراتيج/],['skills','المهارات المستهدفة',/مهار/],['enrich','الإثراءات',/[إا]ثراء|[إا]ثرائ/],['done','ما تم إنجازه',null],['book','صفحة الكتاب في الواجب',null]];
+const jtxt=v=>Array.isArray(v)?v.map(x=>typeof x==='object'&&x?JSON.stringify(x):x).join('، '):(v&&typeof v==='object'?Object.keys(v).map(k=>k+': '+jtxt(v[k])).join(' — '):String(v==null?'':v));
+const pickKey=(o,re)=>o&&typeof o==='object'?Object.keys(o).filter(k=>re.test(k)).map(k=>jtxt(o[k])).filter(Boolean).join(' — '):'';
+function sendWeek(){const A=activeWeeks();return A.find(w=>w.n===S.send.wk)||A[0]||null}
+function weekLessons(wn){
+  if(S.mode==='manual'){
+    const m={},out=[];
+    (S.slots||[]).filter(x=>x.w===wn&&x.i>=0).forEach(x=>{const it=S.items[x.i];if(!it)return;const k=it.id||('i'+x.i);if(!m[k]){m[k]={key:k,id:it.id,t:it.t,labs:[]};out.push(m[k])}m[k].labs.push(dayAr(x.d)+' ح'+ar(x.p))});
+    return out.map(o=>({key:o.key,id:o.id,t:o.t,lab:o.labs.join('، ')}));
+  }
+  return (S.dist[wn]||[]).map((it,j)=>({key:it.id||('d'+wn+'_'+j),id:it.id,t:it.t,lab:''}));
+}
+function viewSend(){
+  const A=activeWeeks(),w=sendWeek(),se=S.send,L=w?weekLessons(w.n):[];
+  if(!A.length)return '<div class="pp-note">أكّد الأسابيع الفعّالة من القسم الأول، ثم حضّر الأسبوع (تلقائيًا أو يدويًا) من القسم الثاني.</div>';
+  const tL=wLabel(S.teacher.g),pL=wLabel(S.principal.g);
+  const sc=Math.min(1,(((ov&&ov.clientWidth)||390)-40)/794);
+  return `<div class="pp-note">بعد تحضير الأسبوع: اختر العناصر والفصول، عاين الملف، ثم أنشئ PDF وافتح مدرستي لإرفاقه بإعلانك. لا يُرسَل شيء إلى أي جهة من تلقاء التطبيق.</div>
+  <div class="pp-card"><h3>١) الأسبوع</h3><select class="pp-sel" data-a="swk">${A.map(x=>`<option value="${x.n}"${w&&x.n===w.n?' selected':''}>${E(x.label)||'الأسبوع '+ar(x.n)} ${fmtD(x.start)}</option>`).join('')}</select>
+    <div class="pp-sm" style="margin-top:6px">دروس هذا الأسبوع: <b>${ar(L.length)}</b>${L.length?'':' — حضّر هذا الأسبوع من القسم الثاني (توزيع تلقائي أو جدول يدوي).'}</div></div>
+  <div class="pp-card"><h3>٢) العناصر المضمَّنة في الملف</h3>
+    ${SEND_ITEMS.map(x=>`<label class="pp-ck"><input type="checkbox" data-a="si" data-k="${x[0]}"${se.inc[x[0]]?' checked':''}>${x[1]}</label>`).join('')}
+    <div class="pp-sm">العناصر الأربعة الأولى تُؤخذ من محتوى تحضير الدرس في الخادم، و«ما تم إنجازه» و«صفحة الكتاب» تكتبهما أنت لكل درس بالأسفل.</div></div>
+  <div class="pp-card"><h3>٣) الفصول</h3>
+    <div class="pp-row"><input class="pp-in" id="ppCls" placeholder="أضف فصلًا أو أكثر مفصولة بفاصلة: 5/أ، 5/ب" style="flex:1"><button type="button" class="pp-btn" style="width:80px;margin:0" data-a="clsadd">إضافة</button></div>
+    ${se.classes.map((c,i)=>`<label class="pp-ck"><input type="checkbox" data-a="sc2" data-c="${E(c)}"${se.sel.includes(c)?' checked':''}>${E(c)} <button type="button" class="pp-x" data-a="clsdel" data-i="${i}" style="padding:2px 8px;margin-inline-start:auto" aria-label="حذف الفصل">✕</button></label>`).join('')||'<div class="pp-sm" style="margin-top:6px">لم تُضف فصولًا بعد.</div>'}</div>
+  ${L.length&&(se.inc.done||se.inc.book)?`<div class="pp-card"><h3>٤) بيانات الدروس</h3>${L.map(x=>{const e=se.extra[x.key]||{};return `<div class="pp-dw"><b>${E(x.t)}${x.lab?` <span class="pp-sm">(${E(x.lab)})</span>`:''}</b>${se.inc.done?`<label class="pp-f">ما تم إنجازه</label><input class="pp-in" data-a="ex" data-key="${E(x.key)}" data-f="done" value="${E(e.done||'')}">`:''}${se.inc.book?`<label class="pp-f">صفحة الكتاب في الواجب</label><input class="pp-in" data-a="ex" data-key="${E(x.key)}" data-f="book" value="${E(e.book||'')}">`:''}</div>`}).join('')}</div>`:''}
+  <div class="pp-card"><h3>٥) المعاينة والإرسال</h3>
+    <div class="pp-sm">الترويسة: ${tL[0]} ${E(S.teacher.name)||'(اكتب الاسم في القسم الثاني)'} · ${pL[1]} ${E(S.principal.name)||'(اكتب الاسم في القسم الثاني)'}</div>
+    <button type="button" class="pp-btn sec" data-a="sprev"${L.length?'':' disabled'}>${se.prev?'تحديث المعاينة':'معاينة الملف'}</button>
+    ${se.prev&&L.length?`<div id="ppPv">${sendPages().map(h=>`<div class="pp-pv" style="height:${Math.round(1123*sc)}px"><div style="width:794px;height:1123px;padding:40px;box-sizing:border-box;background:#fff;overflow:hidden;transform:scale(${sc});transform-origin:top right;color:#111;font-size:12px">${h}</div></div>`).join('')}</div>`:''}
+    <button type="button" class="pp-btn" data-a="spdf"${L.length?'':' disabled'}>إنشاء ملف PDF (حفظ / مشاركة)</button>
+    <button type="button" class="pp-btn" data-a="sendmad"${L.length?'':' disabled'} style="background:#0b6b3a">إرسال الخطة الأسبوعية — فتح مدرستي</button>
+    <div class="pp-sm" style="margin-top:6px">${se.pdf?'✓ أُنشئ الملف. في مدرستي: جهّز الإعلان ثم اضغط «إرفاق ملف» واختر ملف PDF المحفوظ بنفسك، واختر الفصول. ':'أنشئ الملف أولًا، ثم افتح مدرستي. '}الدخول يتم مرة واحدة وتبقى الجلسة حيّة حتى تنهيها.</div>
+  </div>`;
+}
+function sendPages(){
+  const sc=(typeof SCH==='function'?SCH():{school:'',edu:''}),tL=wLabel(S.teacher.g),pL=wLabel(S.principal.g),w=sendWeek(),se=S.send;
+  if(!w)return [];
+  const L=weekLessons(w.n),TD='border:.3mm solid #111;padding:2mm;vertical-align:top',TH=TD+';background:#f1f1f1';
+  const rows=L.map((x,i)=>{
+    const c=CONT[x.id]||{},parts=[];
+    SEND_ITEMS.forEach(it=>{if(!se.inc[it[0]])return;let v='';
+      if(it[2])v=pickKey(c,it[2]);else{const e=se.extra[x.key]||{};v=e[it[0]]||''}
+      parts.push('<div><b>'+it[1]+':</b> '+(E(v)||'—')+'</div>')});
+    return `<tr><td style="${TD};text-align:center;width:10mm">${ar(i+1)}</td><td style="${TD};width:48mm"><b>${E(x.t)}</b>${x.lab?'<br><small>'+E(x.lab)+'</small>':''}</td><td style="${TD};line-height:1.7">${parts.join('')||'—'}</td></tr>`});
+  const per=5,pages=[];
+  for(let i=0;i<rows.length;i+=per)pages.push(rows.slice(i,i+per));
+  const cls=se.sel.length?se.sel.join('، '):'—';
+  return pages.map((pg,pi)=>`<div class="rp-pg" style="direction:rtl"><div style="display:flex;justify-content:space-between;font-weight:800;font-size:11pt;line-height:1.7"><div>${sc.edu?E(sc.edu)+'<br>':''}${sc.school?E(sc.school):''}</div><div style="text-align:center">الخطة الأسبوعية<br><span style="font-weight:600;font-size:10pt">${E(w.label)||'الأسبوع '+ar(w.n)} ${fmtD(w.start)}${w.end?' – '+fmtD(w.end):''}</span></div><div style="text-align:left"><div>${tL[0]}: ${E(S.teacher.name)||'………'}</div><div>${pL[1]}: ${E(S.principal.name)||'………'}</div></div></div>
+  <div style="margin-top:3mm;font-weight:700">الفصول: ${E(cls)}${S.subjectLabel?'':''}</div>
+  <table style="width:100%;border-collapse:collapse;margin-top:4mm;font-size:10pt"><thead><tr><th style="${TH}">م</th><th style="${TH}">الدرس</th><th style="${TH}">التفاصيل</th></tr></thead><tbody>${pg.join('')}</tbody></table>
+  ${pi===pages.length-1?`<div style="display:flex;justify-content:space-between;margin-top:12mm;font-weight:700"><div>${tL[0]}: ${E(S.teacher.name)||'………'}<br><br>التوقيع: ……………</div><div>${pL[1]}: ${E(S.principal.name)||'………'}<br><br>التوقيع: ……………</div></div>`:`<div style="text-align:center;margin-top:6mm;font-size:9pt">يتبع…</div>`}</div>`);
+}
+async function loadWeekContent(){
+  const w=sendWeek();if(!w)return;
+  const ids=weekLessons(w.n).filter(x=>x.id&&CONT[x.id]===undefined).map(x=>x.id);
+  for(let i=0;i<ids.length;i+=5){
+    const part=ids.slice(i,i+5);
+    try{const rows=await sb('curriculum_lessons?select=id,lesson_prep&id=in.('+part.map(q).join(',')+')');
+      part.forEach(id=>{const r=(rows||[]).find(x=>x.id===id);CONT[id]=r?(r.lesson_prep||{}):{}});saveC()}catch(e){toastP('تعذّر تحميل محتوى بعض الدروس ('+(e.status||'شبكة')+')');break}
+  }
+}
+
+/* القسم ٣ */
+const prepText=p=>{if(!p||typeof p!=='object')return String(p||'');return Object.keys(p).map(k=>{const v=p[k];return k+':\n'+(Array.isArray(v)?v.map(x=>'- '+(typeof x==='object'?JSON.stringify(x):x)).join('\n'):typeof v==='object'&&v?JSON.stringify(v):v)}).join('\n\n')};
+function viewMad(){
+  const L=S.items.filter(x=>x.id),tot=L.length,done=L.filter(x=>CONT[x.id]!==undefined).length;
+  return `<div class="pp-note">يفتح الزر الأخير صفحة «مدرستي» داخل التطبيق. تُدخل بريدك وكلمة المرور بنفسك في صفحة الدخول، ولا يحفظ لجاني بيانات الدخول ولا يقرؤها، وتُغلق الجلسة عند الرجوع. التطبيق مستقل وليس تابعًا لأي جهة حكومية.</div>
+  <div class="pp-card"><h3>محتوى التحضير</h3>
+    <div class="pp-pb"><i style="width:${tot?Math.round(done*100/tot):0}%"></i></div>
+    <div class="pp-sm">${tot?`${ar(done)} من ${ar(tot)} درس`:'حمّل فهرس مادة من الخادم في القسم الثاني ليظهر محتوى التحضير هنا.'}</div>
+    <button type="button" class="pp-btn" data-a="loadc"${tot&&done<tot&&!busy?'':' disabled'}>${busy?'جارٍ التحميل…':'تحميل المحتوى تدريجيًا'}</button>
+    ${L.filter(x=>CONT[x.id]!==undefined).map(x=>`<details class="pp-det"><summary>${E(x.t)}</summary><pre>${E(prepText(CONT[x.id])||'لا يوجد محتوى بعد لهذا الدرس.')}</pre><button type="button" class="pp-btn sec" data-a="copy" data-id="${E(x.id)}">نسخ النص</button></details>`).join('')}
+  </div>
+  <div class="pp-card"><h3>تسجيل الدخول إلى مدرستي</h3>
+    <div class="pp-sm">انسخ نص الدرس من الأعلى ثم الصقه في مدرستي بنفسك.</div>
+    <button type="button" class="pp-btn" data-a="mad">فتح مدرستي وتسجيل الدخول</button>
+  </div>`;
+}
+async function loadContent(){
+  if(busy)return;busy=true;paint();
+  const ids=S.items.filter(x=>x.id&&CONT[x.id]===undefined).map(x=>x.id);
+  try{
+    for(let i=0;i<ids.length;i+=5){
+      const part=ids.slice(i,i+5);
+      const rows=await sb('curriculum_lessons?select=id,lesson_prep&id=in.('+part.map(q).join(',')+')');
+      part.forEach(id=>{const r=(rows||[]).find(x=>x.id===id);CONT[id]=r?(r.lesson_prep||{}):{}});
+      saveC();if(ov&&S.tab===3)paint();
+    }
+  }catch(e){toastP('تعذّر تحميل المحتوى ('+(e.status||'شبكة')+')')}
+  busy=false;if(ov&&S.tab===3)paint();
+}
+
+/* ---------- الأحداث ---------- */
+async function onClick(e){
+  const el=e.target.closest('[data-a]');if(!el)return;
+  if(el.tagName==='SELECT'||(el.tagName==='INPUT'&&el.type!=='button'))return;
+  const a=el.dataset.a;
+  if(a==='close'){close();return}
+  if(a==='tab'){syncHead();S.tab=+el.dataset.v;save();render();return}
+  if(a==='gen'){const g=$('#ppGen',ov);if(g)g.hidden=!g.hidden;return}
+  if(a==='gen2'){
+    const d0=$('#ppG0',ov).value,n=Math.max(1,Math.min(30,+$('#ppGn',ov).value||18));if(!d0){toastP('اختر تاريخ بداية الفصل');return}
+    const ws=[],base=new Date(d0+'T00:00:00');
+    for(let i=0;i<n;i++){const s=new Date(base);s.setDate(s.getDate()+7*i);const en=new Date(s);en.setDate(en.getDate()+4);ws.push({n:i+1,label:'الأسبوع '+ar(i+1),start:iso(s),end:iso(en),type:'study',on:true})}
+    S.weeks=ws;S.confirmed=false;save();paint();return}
+  if(a==='fromdb'){
+    if(!S.calId){toastP('اختر التقويم أولًا');return}
+    try{const w=await weeksFromDb();if(!w.length){toastP('لا توجد أسابيع لهذا التقويم في الخادم، أدخلها يدويًا');return}S.weeks=w;S.confirmed=false;save();paint()}catch(err){toastP('تعذّر التحميل من الخادم')}
+    return}
+  if(a==='addw'){const l=S.weeks[S.weeks.length-1],n=(l?l.n:0)+1;S.weeks.push({n,label:'الأسبوع '+ar(n),start:'',end:'',type:'study',on:true});S.confirmed=false;save();paint();return}
+  if(a==='confirm'){S.weeks.forEach((w,i)=>{w.n=i+1});S.confirmed=true;if(S.distKey&&S.distKey!==weekKey())S.dist={};S.slots=buildSlots();save();toastP('تم اعتماد الأسابيع');paint();return}
+  if(a==='lesdb'){try{const it=await lessonsFromDb();if(!it.length){toastP('لا توجد دروس لهذا الاختيار');return}S.items=it;S.dist={};S.slots=buildSlots();save();paint()}catch(err){toastP('تعذّر تحميل الفهرس')}return}
+  if(a==='dist'){syncLessons();S.perWeek=+($('#ppPer',ov)||{}).value||5;if(distribute())paint();return}
+  if(a==='clsadd'){const v=($('#ppCls',ov)||{}).value||'';const add=v.split(/[,،\n]+/).map(x=>x.trim()).filter(Boolean);add.forEach(c=>{if(!S.send.classes.includes(c)){S.send.classes.push(c);S.send.sel.push(c)}});save();paint();return}
+  if(a==='clsdel'){const c=S.send.classes.splice(+el.dataset.i,1)[0];S.send.sel=S.send.sel.filter(x=>x!==c);save();paint();return}
+  if(a==='sprev'){await loadWeekContent();S.send.prev=true;save();paint();return}
+  if(a==='spdf'){
+    await loadWeekContent();const pgs=sendPages();if(!pgs.length){toastP('لا توجد دروس لهذا الأسبوع');return}
+    S.send.pdf=true;save();const w=sendWeek();
+    try{if(typeof rptPdf==='function')await rptPdf(pgs.join(''),'الخطة_الأسبوعية_'+(w?w.n:'')+'.pdf');else window.print()}catch(err){toastP('تعذّر إنشاء الملف')}
+    paint();return}
+  if(a==='sendmad'){
+    if(window.ReactNativeWebView)window.ReactNativeWebView.postMessage(JSON.stringify({type:'PREP_OPEN',url:MADRASATI}));
+    else window.open(MADRASATI,'_blank','noopener');
+    return}
+  if(a==='printw'){syncHead();try{const h=printHtml('weeks');if(typeof rptPrint==='function')rptPrint(h);else window.print()}catch(err){toastP('تعذّر إنشاء الملف')}return}
+  if(a==='admparse'){const t=($('#ppAdmT',ov)||{}).value;const w=parseWeeksText(t);if(!w.length){toastP('الصق نص الجدول أولًا');return}S.weeks=w;S.confirmed=false;save();toastP('تم تحليل '+ar(w.length)+' أسبوع، راجعها ثم اعتمدها');paint();return}
+  if(a==='pub'){await publishCal(false);return}
+  if(a==='pubupd'){await publishCal(true);return}
+  if(a==='print'){syncHead();const h=printHtml();try{if(typeof rptPrint==='function')rptPrint(h);else window.print()}catch(err){toastP('تعذّر إنشاء الملف')}return}
+  if(a==='saveprof'){await saveProfile();return}
+  if(a==='saveplan'){await savePlan();return}
+  if(a==='loadc'){await loadContent();return}
+  if(a==='copy'){const t=prepText(CONT[el.dataset.id]);try{await navigator.clipboard.writeText(t);toastP('تم النسخ')}catch(err){try{const ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove();toastP('تم النسخ')}catch(e2){toastP('تعذّر النسخ')}}return}
+  if(a==='mad'){
+    if(window.ReactNativeWebView)window.ReactNativeWebView.postMessage(JSON.stringify({type:'PREP_OPEN',url:MADRASATI}));
+    else window.open(MADRASATI,'_blank','noopener');
+    return}
+}
+function syncLessons(){
+  const ta=$('#ppLes',ov);if(!ta)return;
+  const cur=S.items.map(x=>x.t).join('\n');
+  if(ta.value!==cur){S.items=lineItems(ta.value);S.dist={};S.slots=[]}
+  save();
+}
+function onInput(e){
+  const t=e.target,a=t.dataset&&t.dataset.a,i=+t.dataset.i;
+  if(t.id==='ppReg'){S.region=t.value;save();return}
+  if(t.id==='ppTerm'){S.term=t.value;save();return}
+  if(t.id==='ppTn'||t.id==='ppPn'||t.id==='ppTitle'){syncHead();return}
+  if(t.id==='ppAR'){S.adm.region=t.value;save();return}
+  if(t.id==='ppAD'){S.adm.dept=t.value;save();return}
+  if(t.id==='ppAT'){S.adm.term=t.value;save();return}
+  if(a==='ex'){const k=t.dataset.key,f=t.dataset.f;(S.send.extra[k]=S.send.extra[k]||{})[f]=t.value;save();return}
+  if(a==='wl'){S.weeks[i].label=t.value;save();return}
+  if(a==='wf'){S.weeks[i].start=t.value;save();return}
+  if(a==='wt'){S.weeks[i].end=t.value;save();return}
+}
+function onChange(e){
+  const t=e.target,a=t.dataset&&t.dataset.a,i=+t.dataset.i;
+  if(t.id==='ppFile'){const f=t.files&&t.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{IMG=r.result;paint()};r.readAsDataURL(f);return}
+  if(t.id==='ppCalSel'){S.calId=t.value;S.confirmed=false;const c=(DBCAL||[]).find(x=>x.id===t.value);if(c){S.region=c.region_name||'';S.eduDept=c.education_dept||'';S.term=c.term_name||'';S.sel.term=S.sel.term||S.term}save();return}
+  if(t.id==='cS'){S.sel={stage:t.value,grade:'',subject:'',term:''};save();hydrateCat();return}
+  if(t.id==='cG'){S.sel.grade=t.value;S.sel.subject='';S.sel.term='';save();hydrateCat();return}
+  if(t.id==='cJ'){S.sel.subject=t.value;S.sel.term='';save();hydrateCat();return}
+  if(t.id==='cT'){S.sel.term=t.value;save();hydrateCat();return}
+  if(a==='wy'){S.weeks[i].type=t.value;S.weeks[i].on=t.value==='study';S.confirmed=false;save();paint();return}
+  if(a==='wo'){S.weeks[i].on=t.checked;S.confirmed=false;save();paint();return}
+  if(a==='wf'||a==='wt'||a==='wl')return;
+  if(a==='swk'){S.send.wk=+t.value;S.send.prev=false;save();paint();return}
+  if(a==='si'){S.send.inc[t.dataset.k]=t.checked?1:0;save();paint();return}
+  if(a==='sc2'){const c=t.dataset.c,sel=S.send.sel,ix=sel.indexOf(c);if(t.checked&&ix<0)sel.push(c);if(!t.checked&&ix>=0)sel.splice(ix,1);save();return}
+  if(a==='admsc'){S.adm.scope=t.value;save();paint();return}
+  if(a==='mode'){S.mode=t.value;if(S.mode==='manual')S.slots=buildSlots();save();paint();return}
+  if(a==='sc'){const d=t.dataset.d,p=+t.dataset.p,arr=S.sched[d]=S.sched[d]||[];const ix=arr.indexOf(p);if(t.checked&&ix<0)arr.push(p);if(!t.checked&&ix>=0)arr.splice(ix,1);S.slots=buildSlots();save();paint();return}
+  if(a==='sl'){setSlot(+t.dataset.k,t.value);paint();return}
+  if(a==='tg'){S.teacher.g=t.value;syncHead();paint();return}
+  if(a==='pg'){S.principal.g=t.value;syncHead();paint();return}
+  if(a==='mv'){const w=+t.dataset.w,j=+t.dataset.j,to=+t.value;const it=(S.dist[w]||[]).splice(j,1)[0];if(it!=null){(S.dist[to]=S.dist[to]||[]).push(it)}save();paint();return}
+  if(t.id==='ppLes'){syncLessons();paint();return}
+  if(t.id==='ppPer'){S.perWeek=+t.value||5;save()}
+}
+
+function open(){
+  if(window.LJ&&LJ.gate&&!LJ.gate('teacher'))return;
+  S=load();render();ov.classList.add('on');document.body.style.overflow='hidden';loadProfile();
+  ISADM=null;checkAdmin().then(v=>{if(v&&ov&&S.tab===1)paint()});
+}
+function close(){if(ov)ov.classList.remove('on');document.body.style.overflow='';try{if(window.ReactNativeWebView)window.ReactNativeWebView.postMessage(JSON.stringify({type:'PREP_END'}))}catch(e){}}
+window.__prep={open,close,get S(){return S},render,distribute,parseWeeksText,recompute,setSlot};
+
+/* ---------- زر الدخول بجانب «وضع الطالب» ---------- */
+try{
+  const bs=document.getElementById('bkStart');
+  if(bs){const b=document.createElement('button');b.type='button';b.className='btn sec';b.id='prepOpen1';b.style.cssText='margin-top:10px;font-weight:800;background:var(--card);color:var(--pri);border:2.5px solid var(--pri);font-size:1.15em;padding:18px 10px';b.textContent='📚 تحضير الدروس';b.onclick=open;bs.appendChild(b)}
+  const s1=document.getElementById('s1');
+  if(s1){const d=document.createElement('div');d.className='bar';d.innerHTML='<button type="button" class="btn grow" id="prepOpen2" style="font-weight:800;background:var(--card);color:var(--pri);border:2.5px solid var(--pri)">📚 تحضير الدروس (خطة زمنية وتوزيع الفهرس)</button>';s1.appendChild(d);d.querySelector('button').onclick=open}
+}catch(e){}
+}catch(err){try{console.error('prep',err)}catch(e){}}
+})();
+
+</script>
+<script>/*LJ-INSTALL*/
+(function(){
+try{
+if(window.ReactNativeWebView)return;
+var standalone=function(){return (window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||window.navigator.standalone===true};
+if(standalone())return;
+var dp=null,b=null;
+function css(){var s=document.createElement('style');s.textContent='#ljInst{position:fixed;left:14px;bottom:14px;z-index:2147483646;background:#0f4d3f;color:#fff;border:0;border-radius:12px;padding:11px 16px;font:700 14px Tahoma,Arial,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.25);cursor:pointer;direction:rtl}#ljInst:hover{background:#0b3a30}#ljInstM{position:fixed;inset:0;z-index:2147483647;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;direction:rtl;font-family:Tahoma,Arial,sans-serif}#ljInstM div{background:#fff;color:#222;border-radius:14px;padding:20px 22px;max-width:360px;line-height:1.9;font-size:14px}#ljInstM button{margin-top:10px;background:#0f4d3f;color:#fff;border:0;border-radius:10px;padding:8px 18px;font:700 14px Tahoma,Arial,sans-serif;cursor:pointer}';document.head.appendChild(s)}
+function help(){
+var ua=navigator.userAgent||'',ios=/iPhone|iPad|iPod/.test(ua),t;
+if(ios)t='في Safari: اضغط زر المشاركة ثم «إضافة إلى الشاشة الرئيسية».';
+else if(/Edg\//.test(ua))t='في Edge: اضغط القائمة ⋯ (أعلى اليمين) ثم «التطبيقات» ثم «تثبيت هذا الموقع كتطبيق».';
+else if(/Chrome\//.test(ua))t='في Chrome: اضغط القائمة ⋮ (أعلى اليمين) ثم «حفظ ومشاركة» ثم «تثبيت الصفحة كتطبيق» (أو أيقونة التثبيت في شريط العنوان).';
+else t='افتح هذه الصفحة في متصفح Chrome أو Edge ثم اختر «تثبيت التطبيق» من قائمة المتصفح.';
+var m=document.createElement('div');m.id='ljInstM';m.innerHTML='<div><b>تثبيت تصحيح لجاني</b><br>'+t+'<br><button>حسنًا</button></div>';
+m.onclick=function(e){if(e.target===m||e.target.tagName==='BUTTON')m.remove()};document.body.appendChild(m)}
+function show(){if(b||standalone())return;css();b=document.createElement('button');b.id='ljInst';b.type='button';b.textContent='⬇ تثبيت البرنامج على الجهاز';
+b.onclick=function(){if(dp){dp.prompt();dp.userChoice.then(function(){dp=null;if(b){b.remove();b=null}})}else help()};document.body.appendChild(b)}
+window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();dp=e;show()});
+window.addEventListener('appinstalled',function(){if(b){b.remove();b=null}});
+window.__ljInstall=show;window.__ljInstallClick=function(){if(dp){dp.prompt();dp.userChoice.then(function(){dp=null;if(b){b.remove();b=null}})}else help()};
+if(document.readyState==='complete')setTimeout(show,1500);else window.addEventListener('load',function(){setTimeout(show,1500)});
+}catch(e){}
 })();
 </script>
 </body>
