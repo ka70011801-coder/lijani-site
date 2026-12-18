@@ -56011,10 +56011,30 @@ function distribute(){
 /* ---------- التحضير اليدوي: حصص الأسبوع والتعميم ---------- */
 const dayAr=d=>(DAYS.find(x=>x[0]===d)||[0,d])[1];
 const pcOf=i=>Math.max(1,+((S.items[i]||{}).p)||1);
+/* ---- أيام الأسبوع الفعلية من التقويم الرسمي (هجري أو ميلادي) ---- */
+function hParse(t){
+  t=String(t==null?'':t).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+  const m=t.match(/(14\d{2})[\/\-.](\d{1,2})[\/\-.](\d{1,2})/);if(!m)return null;
+  const y=+m[1],mo=+m[2],d=+m[3],key=y*10000+mo*100+d;
+  let g=new Date(Date.UTC(2025,5,26)+((y-1447)*354.367+(mo-1)*29.53+(d-1))*864e5);
+  for(let i=0;i<150;i++){const h=gHij(g);if(!h)return null;const k=h.year*10000+h.month*100+h.day;if(k===key)return g;g=new Date(g.getTime()+(k>key?-864e5:864e5))}
+  return null;
+}
+const dateOf=t=>gParse(t)||hParse(t);
+function dayOff(w,dk){
+  if((w.off||[]).indexOf(dk)>=0)return true;
+  const a=dateOf(w.start);if(!a)return false;const b=dateOf(w.end);
+  const di=DAYS.findIndex(d=>d[0]===dk),wd=a.getUTCDay();
+  const sun=wd>=5?a.getTime()+(7-wd)*864e5:a.getTime()-wd*864e5,dt=sun+di*864e5;
+  if(dt<a.getTime())return true;
+  if(b&&dt>b.getTime())return true;
+  return false;
+}
+const autoOff=(w,dk)=>{const o=w.off;w.off=[];const r=dayOff(w,dk);w.off=o;return r};
 function buildSlots(){
   const old={};(S.slots||[]).forEach(x=>{old[x.w+'|'+x.d+'|'+x.p]=x});
   const out=[];
-  activeWeeks().forEach(w=>DAYS.forEach(d=>(S.sched[d[0]]||[]).slice().sort((a,b)=>a-b).forEach(p=>{
+  activeWeeks().forEach(w=>DAYS.forEach(d=>dayOff(w,d[0])?0:(S.sched[d[0]]||[]).slice().sort((a,b)=>a-b).forEach(p=>{
     const o=old[w.n+'|'+d[0]+'|'+p];out.push(o?o:{w:w.n,d:d[0],p,i:-1,lock:false,rem:0})
   })));
   return out;
@@ -56136,9 +56156,9 @@ function viewPlan(){
     <div class="pp-sm" style="margin-top:6px">تبقى الصورة أمامك أثناء المراجعة. التعرّف التلقائي على النص من الصورة غير مفعّل في هذه النسخة؛ حمّل الأسابيع من التقويم المعتمد إن وُجد، أو أدخلها يدويًا.</div>
   </div>
   <div class="pp-card"><h3>٣) مراجعة الأسابيع وتأكيدها</h3>
-    <div class="pp-row"><button type="button" class="pp-btn sec" style="flex:1;margin:0" data-a="fromdb">تحميل من التقويم المحدد</button><button type="button" class="pp-btn sec" style="flex:1;margin:0" data-a="gen">إنشاء أسابيع بتاريخ البداية</button></div>
+    <div class="pp-row"><button type="button" class="pp-btn sec" style="flex:1;margin:0" data-a="fromdb">تحميل من التقويم المحدد</button><button type="button" class="pp-btn sec" style="flex:1;margin:0" data-a="gen">تقدير أسابيع من تاريخ البداية (تقريبي)</button></div>
     <div id="ppGen" hidden class="pp-row" style="margin-top:8px"><div style="flex:1"><label class="pp-f">بداية الفصل (أحد)</label><input class="pp-in" type="date" id="ppG0"></div><div style="width:90px"><label class="pp-f">الأسابيع</label><input class="pp-in" type="number" id="ppGn" value="18" min="1" max="30"></div><button type="button" class="pp-btn" style="width:90px;margin:26px 0 0" data-a="gen2">إنشاء</button></div>
-    ${W.map((w,i)=>`<div class="pp-wk${w.on?'':' off'}"><span class="n">${ar(w.n)}</span><input type="text" data-a="wl" data-i="${i}" value="${E(w.label)}" placeholder="اسم الأسبوع"><div class="g2"><input type="text" data-a="wf" data-i="${i}" value="${E(w.start)}" placeholder="من"><input type="text" data-a="wt" data-i="${i}" value="${E(w.end)}" placeholder="إلى"><select data-a="wy" data-i="${i}">${TYPES.map(t=>`<option value="${t[0]}"${w.type===t[0]?' selected':''}>${t[1]}</option>`).join('')}</select><input type="checkbox" data-a="wo" data-i="${i}"${w.on?' checked':''} aria-label="أسبوع فعّال"></div></div>`).join('')||'<div class="pp-sm" style="margin-top:10px">لا توجد أسابيع بعد.</div>'}
+    ${W.map((w,i)=>`<div class="pp-wk${w.on?'':' off'}"><span class="n">${ar(w.n)}</span><input type="text" data-a="wl" data-i="${i}" value="${E(w.label)}" placeholder="اسم الأسبوع"><div class="g2"><input type="text" data-a="wf" data-i="${i}" value="${E(w.start)}" placeholder="من"><input type="text" data-a="wt" data-i="${i}" value="${E(w.end)}" placeholder="إلى"><select data-a="wy" data-i="${i}">${TYPES.map(t=>`<option value="${t[0]}"${w.type===t[0]?' selected':''}>${t[1]}</option>`).join('')}</select><input type="checkbox" data-a="wo" data-i="${i}"${w.on?' checked':''} aria-label="أسبوع فعّال"></div>${w.on?`<div class="pp-sm" style="margin-top:4px">أيام الإجازة الرسمية في هذا الأسبوع:</div><div style="display:flex;flex-wrap:wrap;gap:8px 12px">${DAYS.map(d=>{const au=autoOff(w,d[0]);return `<label class="pp-ck" style="margin:0;font-size:.85em"><input type="checkbox" data-a="woff" data-i="${i}" data-d="${d[0]}"${dayOff(w,d[0])?' checked':''}${au?' disabled':''}>${d[1]}${au?' (خارج الأسبوع)':''}</label>`}).join('')}</div>`:''}</div>`).join('')||'<div class="pp-sm" style="margin-top:10px">لا توجد أسابيع بعد.</div>'}
     <button type="button" class="pp-btn sec" data-a="addw">+ إضافة أسبوع يدويًا</button>
     <button type="button" class="pp-btn" data-a="confirm"${W.length?'':' disabled'}>${S.confirmed?'✓ تم الاعتماد — حفظ التعديلات':'تأكيد الأسابيع'}</button>
     ${S.confirmed?`<div class="pp-sm" style="margin-top:6px">الأسابيع الفعّالة المعتمدة: <b>${ar(activeWeeks().length)}</b></div>`:''}
@@ -56186,8 +56206,9 @@ async function bankImport(){
   if(!rows.length||BANK.busy)return;
   if(!confirm('دمج '+rows.length+' درسًا: الجديد يُضاف، والمتغيّر غير المراجَع يُحدَّث، وما اعتُمد كمراجَع لا يُمسّ ولا يُكرَّر. المتابعة؟'))return;
   BANK.busy=true;BANK.msg='جارٍ قراءة ما هو موجود في الفهرس…';paint();
+  let stp='';
   try{
-    const ex={};
+    stp='القراءة';const ex={};
     for(let o=0;;o+=500){
       const r=await sb('curriculum_lessons?select=id,lesson_prep&lesson_prep->>_src=eq.bank-v8&order=id.asc&limit=500&offset='+o)||[];
       r.forEach(e=>{const b=e.lesson_prep&&e.lesson_prep._bankId;if(b)ex[b]=e});
@@ -56199,18 +56220,21 @@ async function bankImport(){
       else if(e.lesson_prep._reviewed===true)kept++;
       else if(e.lesson_prep._hash===r.lesson_prep._hash)same++;
       else upd.push({id:e.id,r})});
+    stp='الإضافة (POST)';
     for(let i=0;i<add.length;i+=60){
       BANK.msg='إضافة الجديد… '+ar(Math.min(i+60,add.length))+' من '+ar(add.length);paint();
       await sb('curriculum_lessons',{method:'POST',prefer:'return=minimal',body:add.slice(i,i+60)});
     }
+    stp='التحديث (PATCH)';
     for(let i=0;i<upd.length;i+=5){
       BANK.msg='تحديث المتغيّر… '+ar(Math.min(i+5,upd.length))+' من '+ar(upd.length);paint();
       await Promise.all(upd.slice(i,i+5).map(u=>sb('curriculum_lessons?id=eq.'+q(u.id),{method:'PATCH',prefer:'return=minimal',body:u.r})));
     }
     BANK.msg='✓ اكتمل الدمج — أُضيف '+ar(add.length)+' · حُدّث '+ar(upd.length)+' · بلا تغيير '+ar(same)+' · محفوظ لأنه مراجَع '+ar(kept)+'. أعد فتح قسم الفهرس لتظهر المواد.';
-  }catch(e){BANK.msg='تعذّر الدمج ('+(e.status||'شبكة')+'). إن كان الخطأ 400 فقد تختلف أعمدة الجدول، أرسل لي الصورة.'}
+  }catch(e){BANK.msg='تعذّر الدمج عند خطوة «'+(typeof stp==='string'?stp:'؟')+'» ('+(e.status||'شبكة')+'). إن كان الخطأ 400 فقد تختلف أعمدة الجدول، أرسل لي الصورة.'}
   BANK.busy=false;paint();
 }
+const CJ={cals:[],sel:'',msg:''};
 function admView(){
   const a=S.adm,sp=a.scope==='specific_region';
   return `<div class="pp-card" style="border-color:var(--pri)"><h3>🛠 لوحة المالك: نشر تقويم الأسابيع</h3>
@@ -56231,6 +56255,12 @@ function admView(){
     <input type="file" id="ppBank" accept=".json,application/json" ${BANK.busy?'disabled':''}>
     ${BANK.rows.length?`<div class="pp-sm" style="margin-top:6px">${E(BANK.sum)}</div><label class="pp-f">التحميل التدريجي: اختر مادة أو استورد الكل</label><select class="pp-sel" data-a="bankf"><option value="">كل المواد</option>${BANK.opts.map(o=>`<option value="${E(o[0])}"${BANK.f===o[0]?' selected':''}>${E(o[1])}</option>`).join('')}</select><button type="button" class="pp-btn" data-a="bankgo"${BANK.busy?' disabled':''}>دمج في الفهرس</button>`:''}
     ${BANK.msg?`<div class="pp-sm" style="margin-top:6px">${E(BANK.msg)}</div>`:''}
+  </div>
+  <div class="pp-card" style="border-color:var(--pri)"><h3>🗓 استيراد تقويم دراسي (ملف JSON)</h3>
+    <div class="pp-sm">يحمّل أسابيع عام دراسي كاملًا من التقويم الرسمي: تواريخ فعلية لكل أسبوع والإجازات مستثناة. بعد التحميل راجع الأسابيع في البطاقة ٣ ثم اعتمدها وانشرها.</div>
+    <input type="file" id="ppCalJson" accept=".json,application/json">
+    ${CJ.cals.length?`<label class="pp-f">التقويم</label><select class="pp-sel" data-a="calsel">${CJ.cals.map((c,i)=>`<option value="${i}"${String(i)===CJ.sel?' selected':''}>${E(c.name)} — ${ar(c.studyWeeks||0)} أسبوعًا دراسيًا</option>`).join('')}</select><button type="button" class="pp-btn" data-a="cjgo">تحميل أسابيع هذا التقويم</button>`:''}
+    ${CJ.msg?`<div class="pp-sm" style="margin-top:6px">${E(CJ.msg)}</div>`:''}
   </div>`;
 }
 async function publishCal(update){
@@ -56243,7 +56273,7 @@ async function publishCal(update){
     let id=S.calId;
     if(update&&id){await sb('region_term_calendars?id=eq.'+q(id),{method:'PATCH',prefer:'return=minimal',body});await sb('calendar_weeks?calendar_id=eq.'+q(id),{method:'DELETE',prefer:'return=minimal'})}
     else{body.owner_id=u;const r=await sb('region_term_calendars',{method:'POST',prefer:'return=representation',body});id=r&&r[0]&&r[0].id;if(!id)throw new Error('no id')}
-    await sb('calendar_weeks',{method:'POST',prefer:'return=minimal',body:W.map((w,i)=>({calendar_id:id,week_number:i+1,label:w.label||('الأسبوع '+(i+1)),start_date_label:w.start||null,end_date_label:w.end||null,is_study_week:!!w.on}))});
+    await sb('calendar_weeks',{method:'POST',prefer:'return=minimal',body:W.map((w,i)=>({calendar_id:id,week_number:i+1,label:w.label||('الأسبوع '+(i+1)),start_date_label:w.start||null,end_date_label:w.end||null,is_study_week:!!w.on,off_days:(w.off||[])}))}).catch(async()=>{await sb('calendar_weeks',{method:'POST',prefer:'return=minimal',body:W.map((w,i)=>({calendar_id:id,week_number:i+1,label:w.label||('الأسبوع '+(i+1)),start_date_label:w.start||null,end_date_label:w.end||null,is_study_week:!!w.on}))})});
     DBCAL=null;S.calId=id;save();toastP(update?'تم تحديث التقويم':'تم نشر التقويم');paint();
   }catch(e){toastP('تعذّر النشر ('+(e.status||'شبكة')+')')}
 }
@@ -56259,8 +56289,9 @@ async function hydrateCal(){
   }
 }
 async function weeksFromDb(){
-  const rows=await sb('calendar_weeks?select=id,week_number,label,start_date_label,end_date_label,is_study_week&calendar_id=eq.'+q(S.calId)+'&order=week_number.asc&limit=100');
-  return (rows||[]).map(r=>({id:r.id,n:r.week_number,label:r.label||'',start:r.start_date_label||'',end:r.end_date_label||'',type:r.is_study_week?'study':'holiday',on:!!r.is_study_week}));
+  const base='calendar_weeks?select=id,week_number,label,start_date_label,end_date_label,is_study_week';
+  let rows;try{rows=await sb(base+',off_days&calendar_id=eq.'+q(S.calId)+'&order=week_number.asc&limit=100')}catch(e){rows=await sb(base+'&calendar_id=eq.'+q(S.calId)+'&order=week_number.asc&limit=100')}
+  return (rows||[]).map(r=>({id:r.id,off:Array.isArray(r.off_days)?r.off_days:[],n:r.week_number,label:r.label||'',start:r.start_date_label||'',end:r.end_date_label||'',type:r.is_study_week?'study':'holiday',on:!!r.is_study_week}));
 }
 
 /* القسم ٢ */
@@ -56599,6 +56630,7 @@ const cl=o=>JSON.parse(JSON.stringify(o==null?null:o));
 function schedSig(){
   const r=[],wk=weekKey()+'#'+(S.region||''),sub=S.sel.subject||'',gr=S.sel.grade||'',sec=(S.send.classes||[]).slice().sort().join('|');
   DAYS.forEach((d,di)=>(S.sched[d[0]]||[]).slice().sort((a,b)=>a-b).forEach(p=>r.push([wk,di,p,sub,gr,sec].join(':'))));
+  activeWeeks().forEach(w=>r.push('off:'+w.n+':'+DAYS.filter(d=>dayOff(w,d[0])).map(d=>d[0].slice(0,2)).join('')));
   return hsh(r.join(';'));
 }
 function sigCheck(pre){
@@ -56705,7 +56737,7 @@ async function onClick(e){
     const d0=$('#ppG0',ov).value,n=Math.max(1,Math.min(30,+$('#ppGn',ov).value||18));if(!d0){toastP('اختر تاريخ بداية الفصل');return}
     const ws=[],base=new Date(d0+'T00:00:00');
     for(let i=0;i<n;i++){const s=new Date(base);s.setDate(s.getDate()+7*i);const en=new Date(s);en.setDate(en.getDate()+4);ws.push({n:i+1,label:'الأسبوع '+ar(i+1),start:iso(s),end:iso(en),type:'study',on:true})}
-    S.weeks=ws;S.confirmed=false;save();paint();return}
+    S.weeks=ws;S.confirmed=false;save();toastP('تقدير تقريبي لا يعرف الإجازات الرسمية. الأفضل التحميل من التقويم المعتمد');paint();return}
   if(a==='fromdb'){
     if(!S.calId){toastP('اختر التقويم أولًا');return}
     try{const w=await weeksFromDb();if(!w.length){toastP('لا توجد أسابيع لهذا التقويم في الخادم، أدخلها يدويًا');return}S.weeks=w;S.confirmed=false;save();paint()}catch(err){toastP('تعذّر التحميل من الخادم')}
@@ -56732,6 +56764,9 @@ async function onClick(e){
   if(a==='admparse'){const t=($('#ppAdmT',ov)||{}).value;const w=parseWeeksText(t);if(!w.length){toastP('الصق نص الجدول أولًا');return}S.weeks=w;S.confirmed=false;save();toastP('تم تحليل '+ar(w.length)+' أسبوع، راجعها ثم اعتمدها');paint();return}
   if(a==='pub'){await publishCal(false);return}
   if(a==='bankgo'){await bankImport();return}
+  if(a==='cjgo'){const c=CJ.cals[+CJ.sel||0];if(!c||!Array.isArray(c.weeks)){return}
+    S.weeks=c.weeks.map((w,i)=>({n:i+1,label:w.label||('الأسبوع '+ar(i+1)),start:w.start||'',end:w.end||'',type:(w.type==='holiday'||w.type==='exam')?w.type:'study',on:!(w.type==='holiday'||w.type==='exam'),term:w.term||null,off:Array.isArray(w.off)?w.off.slice():[]}));
+    S.confirmed=false;S.slots=buildSlots();save();CJ.msg='✓ حُمّلت '+ar(S.weeks.length)+' أسبوعًا ('+ar(activeWeeks().length)+' دراسيًا). راجعها في البطاقة ٣ ثم اعتمدها.';paint();return}
   if(a==='pubupd'){await publishCal(true);return}
   if(a==='print'){syncHead();const h=printHtml();try{if(typeof rptPrint==='function')rptPrint(h);else window.print()}catch(err){toastP('تعذّر إنشاء الملف')}return}
   if(a==='saveprof'){await saveProfile();return}
@@ -56766,6 +56801,8 @@ function onInput(e){
 }
 function onChange(e){
   const t=e.target,a=t.dataset&&t.dataset.a,i=+t.dataset.i;
+  if(a==='calsel'){CJ.sel=t.value;return}
+  if(t.id==='ppCalJson'){const f=t.files&&t.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);CJ.cals=(d.calendars||[]).filter(c=>c&&Array.isArray(c.weeks));CJ.sel='0';CJ.msg=CJ.cals.length?'':'لا توجد تقاويم صالحة في الملف'}catch(er){CJ.cals=[];CJ.msg='الملف ليس JSON صالحًا'}paint()};r.readAsText(f,'utf-8');return}
   if(a==='bankf'){BANK.f=t.value;paint();return}
   if(t.id==='ppBank'){const f=t.files&&t.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{BANK.rows=bankConv(JSON.parse(r.result));BANK.sum=bankSummary(BANK.rows);BANK.msg=BANK.rows.length?'':'لم يُعثر على دروس صالحة في الملف'}catch(er){BANK.rows=[];BANK.msg='الملف ليس JSON صالحًا'}paint()};r.readAsText(f,'utf-8');return}
   if(t.id==='ppFile'){const f=t.files&&t.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{IMG=r.result;paint()};r.readAsDataURL(f);return}
@@ -56774,6 +56811,7 @@ function onChange(e){
   if(t.id==='cG'){S.sel.grade=t.value;S.sel.subject='';S.sel.term='';save();hydrateCat();return}
   if(t.id==='cJ'){S.sel.subject=t.value;S.sel.term='';save();hydrateCat();return}
   if(t.id==='cT'){S.sel.term=t.value;save();hydrateCat();return}
+  if(a==='woff'){const pre={slots:cl(S.slots),sched:cl(S.sched)},w=S.weeks[i],d=t.dataset.d;w.off=w.off||[];const ix=w.off.indexOf(d);if(t.checked&&ix<0)w.off.push(d);if(!t.checked&&ix>=0)w.off.splice(ix,1);S.slots=buildSlots();sigCheck(pre);save();paint();return}
   if(a==='wy'){S.weeks[i].type=t.value;S.weeks[i].on=t.value==='study';S.confirmed=false;save();paint();return}
   if(a==='wo'){S.weeks[i].on=t.checked;S.confirmed=false;save();paint();return}
   if(a==='wf'||a==='wt'||a==='wl')return;
