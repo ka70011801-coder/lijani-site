@@ -56000,18 +56000,34 @@ const activeWeeks=()=>S.weeks.filter(w=>w.on);
 const lineItems=t=>String(t||'').split(/\n+/).map(x=>x.replace(/^\s*[\d\u0660-\u0669]+\s*[-.)\u060c:]\s*/,'').trim()).filter(Boolean).map(t=>({t,p:1}));
 function toastP(m){try{if(typeof toast==='function')return toast(m)}catch(e){}alert(m)}
 const weekKey=()=>activeWeeks().map(w=>w.n).join(',');
+const reviewWeekN=()=>{const A=activeWeeks();return S.review===0||A.length<2?0:A[A.length-1].n};
+const REVIEW_T='مراجعة الدروس والمهام والواجبات';
+function calcDist(W,items){
+  const rv=(S.review===0||W.length<2)?0:W[W.length-1].n,T=W.filter(w=>w.n!==rv);
+  const wt=T.map(w=>Math.max(.2,DAYS.filter(d=>!dayOff(w,d[0])).length/5));
+  const sw=wt.reduce((a,b)=>a+b,0),ps=items.map(it=>Math.max(1,+it.p||1)),P=ps.reduce((a,b)=>a+b,0);
+  const d={};let cum=0;
+  items.forEach((it,k)=>{const p=ps[k],mid=(cum+p/2)/P*sw;cum+=p;
+    let acc=0,wi=T.length-1;for(let q=0;q<T.length;q++){acc+=wt[q];if(mid<=acc+1e-9){wi=q;break}}
+    (d[T[wi].n]=d[T[wi].n]||[]).push(it)});
+  if(rv)d[rv]=[{t:REVIEW_T,p:0,u:'',rv:1}];
+  return d;
+}
 function distribute(){
-  const W=activeWeeks(),cap=Math.max(1,+S.perWeek||1);
+  const W=activeWeeks();
   if(!W.length){toastP('أكّد الأسابيع الفعّالة أولًا من القسم الأول');return false}
   if(!S.items.length){toastP('حمّل دروس المادة أو أدخلها أولًا');return false}
-  const d={};let wi=0,used=0;
-  S.items.forEach(it=>{const p=Math.max(1,+it.p||1);if(used>0&&used+p>cap&&wi<W.length-1){wi++;used=0}(d[W[wi].n]=d[W[wi].n]||[]).push(it);used+=p});
-  S.dist=d;S.distKey=weekKey();save();return true;
+  S.dist=calcDist(W,S.items);S.distKey=weekKey();save();return true;
 }
 
 /* ---------- التحضير اليدوي: حصص الأسبوع والتعميم ---------- */
 const dayAr=d=>(DAYS.find(x=>x[0]===d)||[0,d])[1];
-const pcOf=i=>Math.max(1,+((S.items[i]||{}).p)||1);
+let _effK='',_eff=[];
+function effArr(){const rv=reviewWeekN();const n=(S.slots||[]).filter(x=>x.w!==rv).length;const ps=S.items.map(x=>Math.max(1,+x.p||1));const P=ps.reduce((a,b)=>a+b,0);
+  const k=n+'|'+ps.join(',');if(k===_effK)return _eff;_effK=k;
+  if(!P||n<=P){_eff=ps;return _eff}
+  const f=n/P;let cum=0,prev=0;_eff=ps.map(p=>{cum+=p;const r=Math.round(cum*f);const v=Math.max(1,r-prev);prev=r;return v});return _eff}
+const pcOf=i=>{const e=effArr();return e[i]||Math.max(1,+((S.items[i]||{}).p)||1)};
 /* ---- أيام الأسبوع الفعلية من التقويم الرسمي (هجري أو ميلادي) ---- */
 function hParse(t){
   t=String(t==null?'':t).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d));
@@ -56042,11 +56058,12 @@ function buildSlots(){
 }
 /* يعيد حساب الحصص غير المثبّتة ابتداءً من الفهرس from، متابعةً لما قبلها */
 function recompute(from){
-  const L=S.slots;let nxt=null;
+  const L=S.slots;let nxt=null;const rvN=reviewWeekN();
   if(from>0&&L[from-1]&&L[from-1].i>=0)nxt={i:L[from-1].i,rem:L[from-1].rem};
   for(let k=from;k<L.length;k++){
     const s=L[k];
     if(s.lock){nxt={i:s.i,rem:s.rem};continue}
+    if(s.w===rvN){s.i=-1;s.rem=0;continue}
     if(!nxt){s.i=-1;s.rem=0;continue}
     while(nxt.rem<=0){nxt.i++;nxt.rem=nxt.i<S.items.length?pcOf(nxt.i):0;if(nxt.i>=S.items.length)break}
     if(nxt.i>=S.items.length){s.i=-1;s.rem=0;continue}
@@ -56292,7 +56309,7 @@ async function hydrateCal(){
 async function weeksFromDb(){
   const base='calendar_weeks?select=id,week_number,label,start_date_label,end_date_label,is_study_week';
   let rows;try{rows=await sb(base+',off_days&calendar_id=eq.'+q(S.calId)+'&order=week_number.asc&limit=100')}catch(e){rows=await sb(base+'&calendar_id=eq.'+q(S.calId)+'&order=week_number.asc&limit=100')}
-  return (rows||[]).map(r=>({id:r.id,off:Array.isArray(r.off_days)?r.off_days:[],n:r.week_number,label:r.label||'',start:r.start_date_label||'',end:r.end_date_label||'',type:r.is_study_week?'study':'holiday',on:!!r.is_study_week}));
+  return (rows||[]).map(r=>({id:r.id,off:Array.isArray(r.off_days)?r.off_days:[],n:r.week_number,label:r.label||'',start:r.start_date_label||'',end:r.end_date_label||'',type:r.is_study_week?'study':(/اختبار/.test(r.label||'')?'exam':'holiday'),on:!!r.is_study_week}));
 }
 
 /* القسم ٢ */
@@ -56378,6 +56395,7 @@ function gridHtml(){
   const WK=S.weeks.filter(w=>w.on||w.type!=='study'||true);
   const lessonsOf=w=>{
     if(w.type!=='study'||!w.on)return[];
+    if(w.n===reviewWeekN())return[REVIEW_T];
     if(man){const seen={},out=[];(S.slots||[]).filter(x=>x.w===w.n&&x.i>=0).forEach(x=>{const it=S.items[x.i];if(it&&!seen[x.i]){seen[x.i]=1;out.push((it.u?it.u+'>':'')+it.t)}});return out}
     return(S.dist[w.n]||[]).map(it=>(it.u?it.u+'>':'')+it.t);
   };
@@ -56774,6 +56792,8 @@ async function onClick(e){
       if(sd){const sun=new Date(sd.getTime()-sd.getUTCDay()*864e5);DAYS.forEach((d,j)=>{const x=new Date(sun.getTime()+j*864e5).toISOString().slice(0,10);if(hm[x])hol[d[0]]=hm[x]})}
       if(t==='study')k++;
       return{n:i+1,label:t==='study'?('الأسبوع '+k):(w.label||''),start:w.start||'',end:w.end||'',type:t,on:t==='study',off:Array.isArray(w.off)?w.off.slice():[],term:w.term||null,hol}});
+    {const yr=(String(c.id).match(/14\d\d/)||[''])[0],tn=T?T.name:'';S.adm=S.adm||{};S.adm.term=(tn+' '+yr+'هـ').trim();
+      if(c.scope==='west'){S.adm.scope='specific_region';S.adm.region='المنطقة الغربية';S.adm.dept='مكة المكرمة|المدينة المنورة|جدة|الطائف'}else{S.adm.scope='all_regions';S.adm.region='';S.adm.dept=''}}
     S.confirmed=false;S.slots=buildSlots();save();CJ.msg='✓ حُمّل '+(T?T.name+' — ':'')+ar(S.weeks.length)+' أسبوعًا ('+ar(activeWeeks().length)+' دراسيًا). الإجازات مسمّاة بأسمائها. راجعها في البطاقة ٣ ثم اعتمدها.';paint();return}
   if(a==='pubupd'){await publishCal(true);return}
   if(a==='print'){syncHead();const h=printHtml();try{if(typeof rptPrint==='function')rptPrint(h);else window.print()}catch(err){toastP('تعذّر إنشاء الملف')}return}
@@ -56851,6 +56871,39 @@ function open(){
   ISADM=null;checkAdmin().then(v=>{if(v&&ov&&S.tab===1)paint()});
 }
 function close(){try{window.__prepClosed&&window.__prepClosed()}catch(e){}entryBadge();if(ov)ov.classList.remove('on');document.body.style.overflow='';try{if(window.ReactNativeWebView)window.ReactNativeWebView.postMessage(JSON.stringify({type:'PREP_END'}))}catch(e){}}
+/* ---------- توليد توزيع جاهز للمعلم (بلا إعداد): تقويم منشور + فهرس الدروس ---------- */
+const _nm=t=>String(t||'').replace(/[\u064B-\u0652]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/(^|\s)ال/g,'$1').replace(/\s+/g,'');
+async function distFor(spec){
+  const tmr=spec.term==='2'?/الثاني|ثاني/:/الأول|الاول/;
+  const cals=await loadCalendars();const edu=String(spec.edu||'').trim();
+  let cand=cals.filter(r=>tmr.test(String(r.term_name||'')));
+  const reg=cand.filter(r=>r.scope_type==='specific_region'&&edu&&[r.region_name].concat(String(r.education_dept||'').split(/[|،]/)).some(x=>{x=String(x||'').trim();return x&&(edu.includes(x)||x.includes(edu))}));
+  cand=reg.length?reg:cand.filter(r=>r.scope_type!=='specific_region');
+  if(!cand.length)return{err:'لم يُنشر تقويم هذا الفصل بعد. يعدّه المالك من «إعداد التقويم».'};
+  const keep=S.calId;let best=null;const now=Date.now();
+  try{for(const c of cand){S.calId=c.id;const w=await weeksFromDb();const ds=w.map(x=>dateOf(x.start)).filter(Boolean),de=w.map(x=>dateOf(x.end)).filter(Boolean);
+    if(!w.length||!ds.length)continue;const a=Math.min(...ds),b=Math.max(...de.length?de:ds);
+    const sc=(now>=a&&now<=b+864e5)?0:(a>now?1+(a-now)/864e8:2+(now-b)/864e8);
+    if(!best||sc<best.sc)best={sc,c,w}}}finally{S.calId=keep}
+  if(!best)return{err:'تقويم الفصل المنشور بلا أسابيع'};
+  const cat=await loadCatalog();
+  const ng=_nm(spec.grade),ns=_nm(spec.subject);
+  const hit=cat.find(r=>_nm(r.grade)===ng&&_nm(r.subject)===ns&&tmr.test(String(r.term_name||'')))||cat.find(r=>_nm(r.grade)===ng&&_nm(r.subject)===ns);
+  if(!hit)return{err:'لا يوجد فهرس دروس لهذه المادة بعد.'};
+  const keepSel=S.sel;let items=[];
+  try{S.sel={stage:hit.stage,grade:hit.grade,subject:hit.subject,term:hit.term_name};items=await lessonsFromDb()}finally{S.sel=keepSel}
+  if(!items.length)return{err:'لا توجد دروس في فهرس هذه المادة بعد.'};
+  const W=best.w,act=W.filter(w=>w.on);
+  const keepS=S;let pdf='',word='';
+  try{
+    S=Object.assign({},keepS,{weeks:W,items,mode:'auto',sel:{stage:hit.stage,grade:spec.grade,subject:spec.subject,term:hit.term_name},term:best.c.term_name,
+      title:'توزيع منهج '+spec.subject,teacher:{name:spec.tn||'',g:spec.tg||'f'},principal:{name:spec.pn||'',g:spec.pg||'f'},review:1});
+    S.dist=calcDist(W.filter(w=>w.on),items);S.distKey=weekKey();
+    pdf=gridHtml();word=printHtml('table');
+  }finally{S=keepS}
+  return{pdf,word,fname:'توزيع_'+String(spec.subject).replace(/\s+/g,'_')+'_'+(spec.term==='2'?'الفصل_الثاني':'الفصل_الأول')};
+}
+window.__prepDist=distFor;
 window.__prep={owner:checkAdmin,open,close,get S(){return S},render,distribute,parseWeeksText,recompute,setSlot,printHtml,sigCheck,schedSig,sendCheck,optSummary,s3Payload};
 
 /* ---------- زر الدخول بجانب «وضع الطالب» ---------- */
@@ -56873,7 +56926,7 @@ try{
 (function(){try{
 const PREP_PUBLIC=false; /* غيّرها إلى true لإظهار التحضير والتوزيع لكل المعلمين */
 const PK='lj_teacher',RKEY='lj_hub_role';
-const SUBJ={"الابتدائي": ["القرآن الكريم والدراسات الإسلامية", "اللغة العربية", "الرياضيات", "العلوم", "اللغة الإنجليزية", "التربية الفنية", "التربية البدنية والدفاع عن النفس", "المهارات الحياتية والأسرية", "الدراسات الاجتماعية", "المهارات الرقمية"], "المتوسط": ["القرآن الكريم والدراسات الإسلامية", "اللغة العربية", "الدراسات الاجتماعية", "الرياضيات", "العلوم", "اللغة الإنجليزية", "المهارات الرقمية", "التربية الفنية", "التربية البدنية والدفاع عن النفس", "المهارات الحياتية والأسرية", "التفكير الناقد"], "الثانوي": ["القرآن وتفسيره", "الكفايات اللغوية 1", "اللغة الإنجليزية 1", "الرياضيات 1", "التقنية الرقمية 1", "الأحياء 1", "التفكير الناقد", "علم البيئة", "الفيزياء 1", "التربية المهنية", "التربية الصحية والبدنية 1", "المعرفة المالية", "الحديث 1", "الكيمياء 1", "الدراسات الاجتماعية", "التوحيد 1", "الفنون", "اللياقة والثقافة الصحية", "اللغة الإنجليزية 2", "الرياضيات 2", "الكيمياء 2", "الأحياء 2", "الكفايات اللغوية 2", "التقنية الرقمية 2", "التاريخ", "الفيزياء 2", "علم البيانات", "الهندسة", "إنترنت الأشياء", "مبادئ العلوم الصحية", "صناعة القرار في الأعمال", "مقدمة في الأعمال", "مبادئ الاقتصاد", "الإدارة المالية", "التفسير 1", "الدراسات اللغوية", "القرآن الكريم 2", "القراءات 1", "التوحيد 2", "القراءات 2", "الحديث 2", "علوم القرآن", "البحث ومصادر المعلومات", "الجغرافيا", "التقنية الرقمية 3", "الكيمياء 3", "اللغة الإنجليزية 3", "الرياضيات 3", "الفيزياء 3", "مجال اختياري", "الفقه 1", "المهارات الحياتية", "المواطنة الرقمية", "علوم الأرض والفضاء", "الدراسات الأدبية", "الدراسات النفسية والاجتماعية", "التربية الصحية والبدنية 2", "الذكاء الاصطناعي", "هندسة البرمجيات", "التصميم الهندسي", "الأمن السيبراني", "مشروع التخرج", "الرعاية الصحية", "أنظمة جسم الإنسان", "الإحصاء", "الدراسات البلاغية والنقدية", "مبادئ القانون", "تخطيط الحملات التسويقية", "السكرتارية والإدارة المكتبية", "إدارة الفعاليات", "تطبيقات في القانون", "مبادئ الإدارة", "القرآن الكريم 3", "مصطلح الحديث", "الفرائض", "التفسير 2", "أصول الفقه", "الفقه 2"]};
+const SUBJ={"الابتدائي": {"الأول الابتدائي": ["القرآن الكريم والدراسات الإسلامية", "اللغة العربية", "الرياضيات", "العلوم", "اللغة الإنجليزية", "التربية الفنية", "التربية البدنية والدفاع عن النفس", "المهارات الحياتية والأسرية"], "الثاني الابتدائي": ["القرآن الكريم والدراسات الإسلامية", "اللغة العربية", "الرياضيات", "العلوم", "اللغة الإنجليزية", "التربية الفنية", "التربية البدنية والدفاع عن النفس", "المهارات الحياتية والأسرية"], "الثالث الابتدائي": ["القرآن الكريم والدراسات الإسلامية", "اللغة العربية", "الرياضيات", "العلوم", "اللغة الإنجليزية", "التربية الفنية", "التربية البدنية والدفاع عن النفس", "المهارات الحياتية والأسرية"], "الرابع الابتدائي": ["القرآن الكريم والدراسات الإسلامية", "اللغة العربية", "الدراسات الاجتماعية", "الرياضيات", "العلوم", "اللغة الإنجليزية", "المهارات الرقمية", "التربية الفنية", "التربية البدنية والدفاع عن النفس", "المهارات الحياتية والأسرية"], "الخامس الابتدائي": ["القرآن الكريم والدراسات الإسلامية", "اللغة العربية", "الدراسات الاجتماعية", "الرياضيات", "العلوم", "اللغة الإنجليزية", "المهارات الرقمية", "التربية الفنية", "التربية البدنية والدفاع عن النفس", "المهارات الحياتية والأسرية"], "السادس الابتدائي": ["القرآن الكريم والدراسات الإسلامية", "اللغة العربية", "الدراسات الاجتماعية", "الرياضيات", "العلوم", "اللغة الإنجليزية", "المهارات الرقمية", "التربية الفنية", "التربية البدنية والدفاع عن النفس", "المهارات الحياتية والأسرية"]}, "المتوسط": {"الأول المتوسط": ["القرآن الكريم والدراسات الإسلامية", "اللغة العربية", "الدراسات الاجتماعية", "الرياضيات", "العلوم", "اللغة الإنجليزية", "المهارات الرقمية", "التربية الفنية", "التربية البدنية والدفاع عن النفس", "المهارات الحياتية والأسرية"], "الثاني المتوسط": ["القرآن الكريم والدراسات الإسلامية", "اللغة العربية", "الدراسات الاجتماعية", "الرياضيات", "العلوم", "اللغة الإنجليزية", "المهارات الرقمية", "التربية الفنية", "التربية البدنية والدفاع عن النفس", "المهارات الحياتية والأسرية"], "الثالث المتوسط": ["القرآن الكريم والدراسات الإسلامية", "اللغة العربية", "الدراسات الاجتماعية", "الرياضيات", "العلوم", "اللغة الإنجليزية", "المهارات الرقمية", "التربية الفنية", "التربية البدنية والدفاع عن النفس", "التفكير الناقد", "المهارات الحياتية والأسرية"]}, "الثانوي": {"الأول الثانوي": ["القرآن وتفسيره", "الكفايات اللغوية 1", "اللغة الإنجليزية 1", "الرياضيات 1", "التقنية الرقمية 1", "الأحياء 1", "التفكير الناقد", "علم البيئة", "الفيزياء 1", "التربية المهنية", "التربية الصحية والبدنية 1", "المعرفة المالية", "الحديث 1", "الكيمياء 1", "الدراسات الاجتماعية"], "الثاني الثانوي": ["التوحيد 1", "الفنون", "اللياقة والثقافة الصحية", "اللغة الإنجليزية 2", "الرياضيات 2", "الكيمياء 2", "الأحياء 2", "الكفايات اللغوية 2", "التقنية الرقمية 2", "التاريخ", "الفيزياء 2", "علم البيانات", "الهندسة", "إنترنت الأشياء", "مبادئ العلوم الصحية", "صناعة القرار في الأعمال", "مقدمة في الأعمال", "مبادئ الاقتصاد", "الإدارة المالية", "التفسير 1", "الدراسات اللغوية", "القرآن الكريم 2", "القراءات 1", "التوحيد 2", "القراءات 2", "الحديث 2", "علوم القرآن"], "الثالث الثانوي": ["البحث ومصادر المعلومات", "الجغرافيا", "التقنية الرقمية 3", "الكيمياء 3", "اللغة الإنجليزية 3", "الرياضيات 3", "الفيزياء 3", "مجال اختياري", "الفقه 1", "المهارات الحياتية", "المواطنة الرقمية", "علوم الأرض والفضاء", "الدراسات الأدبية", "الدراسات النفسية والاجتماعية", "التربية الصحية والبدنية 2", "الذكاء الاصطناعي", "هندسة البرمجيات", "التصميم الهندسي", "الأمن السيبراني", "مشروع التخرج", "الرعاية الصحية", "أنظمة جسم الإنسان", "الإحصاء", "الدراسات البلاغية والنقدية", "مبادئ القانون", "تخطيط الحملات التسويقية", "السكرتارية والإدارة المكتبية", "إدارة الفعاليات", "تطبيقات في القانون", "مبادئ الإدارة", "القرآن الكريم 3", "مصطلح الحديث", "الفرائض", "التفسير 2", "أصول الفقه", "الفقه 2"]}};
 const E=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const $=(s,r)=>(r||document).querySelector(s);
 const DEF={name:'',tg:'f',school:'',edu:'',principal:'',pg:'f',stages:[],subjects:[],custom:[]};
@@ -56912,8 +56965,17 @@ const st=document.createElement('style');st.textContent=`
 .pf-c{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
 .pf-c button{border:1px solid var(--line,#cfd8e3);background:var(--card,#fff);color:var(--ink,#1f2937);border-radius:999px;padding:7px 12px;font:inherit;cursor:pointer}
 .pf-c button.on{background:var(--pri,#0b6fb3);border-color:var(--pri,#0b6fb3);color:#fff}
+.bk-g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:8px}
+@media(min-width:560px){.bk-g{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.bk-c{display:flex;flex-direction:column;gap:4px;min-width:0}.bk-c .pf-m{word-break:break-all}
+.bk-t{border:2.5px solid var(--pri,#0b6fb3);background:var(--card,#fff);color:var(--pri,#0b6fb3);border-radius:16px;padding:14px 6px;font:inherit;cursor:pointer;text-align:center;line-height:1.5;display:flex;flex-direction:column;align-items:center;gap:2px;min-height:112px;transition:opacity .2s,filter .2s}
+.bk-t .i{font-size:2em}.bk-t b{font-size:.95em}.bk-t small{font-size:.72em;font-weight:600;color:var(--mut,#64748b)}
+.bk-t.x{opacity:.3;filter:grayscale(1);cursor:default;border-style:dashed}
+.bk-t.f{opacity:.55;filter:grayscale(.7);border-style:dashed}
+.bk-t.a{background:var(--pri2,#e6f1fb)}.bk-t.a small{color:#15803d}
+.bk-o{display:flex;gap:4px;justify-content:center}
 .pf-m{color:#b45309;font-size:.88em;margin-top:6px;min-height:1.2em}
-@media print{#ljHub,#ljProf,#ljHome{display:none!important}}`;
+@media print{#ljHub,#ljProf,#ljHome,#ljDist,#ljBk{display:none!important}}`;
 document.head.appendChild(st);
 const hub=document.createElement('div');hub.id='ljHub';hub.className='noprint';document.body.appendChild(hub);
 const prof=document.createElement('div');prof.id='ljProf';prof.className='noprint';document.body.appendChild(prof);
@@ -56922,11 +56984,11 @@ let OWN=false,after=null;
 const ownerCached=()=>{try{return localStorage.getItem('lj_prep_owner')==='1'}catch(e){return false}};
 const canPrep=()=>PREP_PUBLIC||OWN||ownerCached();
 /* ---------- الشاشة الرئيسية للمعلم ---------- */
-const TILES=[['prep','📚','تحضير الدروس','خطة وتحضير مدرستي'],['dist','🗂️','توزيع المنهج','أسابيع وفهرس'],['exams','📝','الاختبارات','إعداد وطباعة وتصحيح'],['books','📖','الكتب','تحميل كتب المواد'],['log','🏅','سجل إنجاز المعلم','قريبًا'],['ws','📄','أوراق العمل والمذكرات','قريبًا']];
+const TILES=[['prep','📚','تحضير الدروس','خطة وتحضير مدرستي'],['dist','🗂️','توزيع المنهج','جاهز بمواد التقويم'],['exams','📝','الاختبارات','إعداد وطباعة وتصحيح'],['books','📖','الكتب','تحميل كتب المواد'],['log','🏅','سجل إنجاز المعلم','قريبًا'],['ws','📄','أوراق العمل والمذكرات','قريبًا']];
 function paintHub(){const p=get();
   hub.innerHTML=`<div class="hb-w"><div class="hb-top"><b>👨‍🏫 وضع ${p.tg==='m'?'المعلم':'المعلمة'}</b><button type="button" class="hb-b" data-h="prof">⚙️ بياناتي</button></div>
   <div class="hb-who">${complete(p)?`${p.tg==='m'?'المعلم':'المعلمة'}: <b>${E(p.name)}</b><br>المدرسة: ${E(p.school)} — ${E(p.edu)}<br>${p.pg==='m'?'المدير':'المديرة'}: ${E(p.principal)}`:'<b style="color:#b45309">أكمل بياناتك أولًا (الاسم والمدرسة والإدارة والمدير) لتظهر في الاختبارات والتحضير.</b>'}${p.stages.length?`<br>المرحلة: ${E(p.stages.join('، '))} · ${p.subjects.length} مادة`:''}</div>
-  <div class="hb-g">${TILES.map(t=>{const soon=t[0]==='log'||t[0]==='ws'||((t[0]==='prep'||t[0]==='dist')&&!canPrep());return `<button type="button" class="hb-t${soon?' soon':''}" data-h="${t[0]}"><span class="i">${t[1]}</span>${t[2]}<small>${soon&&t[0]!=='log'&&t[0]!=='ws'?'قريبًا':t[3]}</small></button>`}).join('')}</div>
+  <div class="hb-g">${TILES.map(t=>{const soon=t[0]==='log'||t[0]==='ws'||(t[0]==='prep'&&!canPrep());return `<button type="button" class="hb-t${soon?' soon':''}" data-h="${t[0]}"><span class="i">${t[1]}</span>${t[2]}<small>${soon&&t[0]!=='log'&&t[0]!=='ws'?'قريبًا':t[3]}</small></button>`}).join('')}</div>
   <div class="hb-l"><button type="button" data-h="role">🔄 تبديل الدور (مدرسة / طالب)</button></div></div>`}
 function openHub(){hub.classList.add('on');home.style.display='none';document.body.style.overflow='hidden';paintHub();
   try{if(window.__prep&&__prep.owner)__prep.owner().then(v=>{if(v!==OWN){OWN=v;if(hub.classList.contains('on'))paintHub()}})}catch(e){}}
@@ -56935,7 +56997,6 @@ home.onclick=openHub;
 /* ---------- بيانات المعلم ---------- */
 let PF=null;
 function paintProf(){const p=PF;const sel=p.stages.length?p.stages:[];
-  const subs=[].concat(...sel.map(s=>(SUBJ[s]||[]).map(x=>[s,x])),(p.custom||[]).map(x=>['مخصص',x]));
   const q=(PF._q||'').trim();
   prof.innerHTML=`<div class="hb-w"><div class="hb-top"><b>⚙️ بيانات ${p.tg==='m'?'المعلم':'المعلمة'}</b><button type="button" class="hb-b" data-p="x">إغلاق ✕</button></div>
   <label class="pf-f">${p.tg==='m'?'اسم المعلم':'اسم المعلمة'}</label><input class="pf-i" id="pfN" value="${E(p.name)}" placeholder="الاسم الثلاثي">
@@ -56945,8 +57006,10 @@ function paintProf(){const p=PF;const sel=p.stages.length?p.stages:[];
   <label class="pf-f">اسم ${p.pg==='m'?'مدير':'مديرة'} المدرسة</label><input class="pf-i" id="pfP" value="${E(p.principal)}" placeholder="الاسم">
   <div class="pf-r"><label><input type="radio" name="pfp" value="m"${p.pg==='m'?' checked':''}> مدير</label><label><input type="radio" name="pfp" value="f"${p.pg==='f'?' checked':''}> مديرة</label></div>
   <label class="pf-f">المرحلة (يمكن اختيار أكثر من مرحلة)</label><div class="pf-c">${Object.keys(SUBJ).map(s=>`<button type="button" data-p="stg" data-v="${E(s)}" class="${p.stages.includes(s)?'on':''}">${E(s)}</button>`).join('')}</div>
-  ${sel.length?`<label class="pf-f">المواد التي تُدرّسها</label><input class="pf-i" id="pfQ" value="${E(q)}" placeholder="ابحث عن مادة…"><div class="pf-c" id="pfSub">${subs.filter(x=>!q||x[1].includes(q)).map(x=>`<button type="button" data-p="sub" data-v="${E(x[0]+'|'+x[1])}" class="${p.subjects.includes(x[0]+'|'+x[1])?'on':''}">${E(x[1])}${sel.length>1&&x[0]!=='مخصص'?' · '+E(x[0]):''}</button>`).join('')||'<span class="pf-m">لا توجد نتائج</span>'}</div>
-  <div style="display:flex;gap:6px"><input class="pf-i" id="pfC" placeholder="مادة غير موجودة؟ اكتب اسمها"><button type="button" class="hb-b" data-p="add">إضافة</button></div>`:'<div class="pf-m">اختر المرحلة لتظهر موادها.</div>'}
+  ${sel.length?`<label class="pf-f">المواد التي تُدرّسها (مرتبة بالصف)</label><input class="pf-i" id="pfQ" value="${E(q)}" placeholder="ابحث عن مادة…">
+  ${sel.map(st=>Object.keys(SUBJ[st]||{}).map(gr=>{const L=SUBJ[st][gr].filter(x=>!q||x.includes(q));if(!L.length)return '';return `<div style="margin-top:12px"><div style="font-weight:800;color:var(--pri,#0b6fb3);border-bottom:2px solid var(--line,#dde5ef);padding-bottom:3px">${E('الصف '+gr)}</div><div class="pf-c">${L.map(x=>{const k=gr+'|'+x;return `<button type="button" data-p="sub" data-v="${E(k)}" class="${p.subjects.includes(k)?'on':''}">${E(x)}</button>`}).join('')}</div></div>`}).join('')).join('')}
+  <div style="margin-top:12px"><div style="font-weight:800;color:var(--pri,#0b6fb3);border-bottom:2px solid var(--line,#dde5ef);padding-bottom:3px">مواد أخرى</div><div class="pf-c">${(p.custom||[]).map(x=>{const k='مخصص|'+x;return `<button type="button" data-p="sub" data-v="${E(k)}" class="${p.subjects.includes(k)?'on':''}">${E(x)}</button>`}).join('')||'<span class="pf-m" style="margin:0">لا توجد</span>'}</div></div>
+  <div style="display:flex;gap:6px;margin-top:8px"><input class="pf-i" id="pfC" placeholder="مادة غير موجودة؟ اكتب اسمها"><button type="button" class="hb-b" data-p="add">إضافة</button></div>`:'<div class="pf-m">اختر المرحلة لتظهر موادها.</div>'}
   <div class="pf-m" id="pfM">${E(PF._m||'')}</div>
   <button type="button" class="hb-b p" data-p="save">${PF._next?'حفظ ومتابعة':'حفظ واعتماد'}</button></div>`;
 }
@@ -56957,7 +57020,7 @@ function openProf(next){PF=get();PF._next=next||null;PF._m='';prof.classList.add
 function closeProf(){prof.classList.remove('on');PF=null}
 prof.addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b||!PF)return;readProf();const a=b.dataset.p;
   if(a==='x'){closeProf();return}
-  if(a==='stg'){const v=b.dataset.v,i=PF.stages.indexOf(v);if(i>=0){PF.stages.splice(i,1);PF.subjects=PF.subjects.filter(x=>x.split('|')[0]!==v)}else PF.stages.push(v);paintProf();return}
+  if(a==='stg'){const v=b.dataset.v,i=PF.stages.indexOf(v);if(i>=0){PF.stages.splice(i,1);const gs=Object.keys(SUBJ[v]||{});PF.subjects=PF.subjects.filter(x=>{const g=x.split('|')[0];return g!==v&&!gs.includes(g)})}else PF.stages.push(v);paintProf();return}
   if(a==='sub'){const v=b.dataset.v,i=PF.subjects.indexOf(v);i>=0?PF.subjects.splice(i,1):PF.subjects.push(v);paintProf();return}
   if(a==='add'){const v=($('#pfC',prof)||{value:''}).value.trim();if(v){PF.custom=PF.custom||[];if(!PF.custom.includes(v))PF.custom.push(v);const k='مخصص|'+v;if(!PF.subjects.includes(k))PF.subjects.push(k)}paintProf();return}
   if(a==='save'){const miss=[];if(!PF.name)miss.push('الاسم');if(!PF.school)miss.push('المدرسة');if(!PF.edu)miss.push('الإدارة');if(!PF.principal)miss.push('اسم '+(PF.pg==='m'?'المدير':'المديرة'));
@@ -56971,7 +57034,8 @@ function openPrep(tab){needInfo(()=>{try{apply(get());NEXTTAB=tab||0;closeHub();
 hub.addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(!b)return;const a=b.dataset.h;
   if(a==='prof'){openProf();return}
   if(a==='role'){closeHub();localStorage.removeItem(RKEY);home.style.display='none';try{LJ.showRole()}catch(x){}return}
-  if(a==='prep'||a==='dist'){if(!canPrep()){return}openPrep(a==='dist'?2:0);return}
+  if(a==='dist'){openDist();return}
+  if(a==='prep'){if(!canPrep()){return}openPrep(0);return}
   if(a==='exams'){closeHub();try{openBanks()}catch(x){}try{go(1)}catch(x){}window.scrollTo(0,0);return}
   if(a==='books'){openBk();return}
 });
@@ -56986,13 +57050,23 @@ setTimeout(boot,900);
 const SBU='https://btfivowxawsxvjjptjug.supabase.co',SBK='sb_publishable_fbB82BEPTXL57ywzq6DPzA_s0g9nUxq';
 const sessT=()=>{try{const s=JSON.parse(localStorage.getItem('lj_sess'));return s&&s.access_token||''}catch(e){return ''}};
 const BKORD=['أول ابتدائي','ثاني ابتدائي','ثالث ابتدائي','رابع ابتدائي','خامس ابتدائي','سادس ابتدائي','أول متوسط','ثاني متوسط','ثالث متوسط','أول ثانوي','ثاني ثانوي','ثالث ثانوي'];
-const BK={rows:{},stage:'',q:'',msg:'',busy:'',loaded:false};
+const BKCAT={"أول ابتدائي": {"لغتي": ["primary_grade_01_term_1_arabic_language_1448.pdf", 24.4], "التربية الفنية": ["primary_grade_01_term_1_art_education_1448.pdf", 12.8], "اللغة الإنجليزية": ["primary_grade_01_term_1_english_language_1448.pdf", 45.0], "الدراسات الإسلامية": ["primary_grade_01_term_1_islamic_studies_1448.pdf", 14.7], "المهارات الحياتية والأسرية": ["primary_grade_01_term_1_life_and_family_skills_1448.pdf", 10.8], "الرياضيات": ["primary_grade_01_term_1_mathematics_1448.pdf", 112.7], "العلوم": ["primary_grade_01_term_1_science_1448.pdf", 56.9]}, "ثاني ابتدائي": {"لغتي": ["primary_grade_02_term_1_arabic_language_1448.pdf", 16.4], "التربية الفنية": ["primary_grade_02_term_1_art_education_1448.pdf", 13.4], "اللغة الإنجليزية": ["primary_grade_02_term_1_english_language_1448.pdf", 47.2], "الدراسات الإسلامية": ["primary_grade_02_term_1_islamic_studies_1448.pdf", 87.2], "المهارات الحياتية والأسرية": ["primary_grade_02_term_1_life_and_family_skills_1448.pdf", 69.0], "الرياضيات": ["primary_grade_02_term_1_mathematics_1448.pdf", 79.1], "العلوم": ["primary_grade_02_term_1_science_1448.pdf", 84.1]}, "ثالث ابتدائي": {"لغتي": ["primary_grade_03_term_1_arabic_language_1448.pdf", 15.3], "التربية الفنية": ["primary_grade_03_term_1_art_education_1448.pdf", 27.7], "اللغة الإنجليزية": ["primary_grade_03_term_1_english_language_1448.pdf", 43.6], "الدراسات الإسلامية": ["primary_grade_03_term_1_islamic_studies_1448.pdf", 131.6], "الرياضيات": ["primary_grade_03_term_1_mathematics_1448.pdf", 78.9], "العلوم": ["primary_grade_03_term_1_science_1448.pdf", 115.8]}, "رابع ابتدائي": {"لغتي": ["primary_grade_04_term_1_arabic_language_1448.pdf", 47.8], "التربية الفنية": ["primary_grade_04_term_1_art_education_1448.pdf", 13.6], "المهارات الرقمية": ["primary_grade_04_term_1_digital_skills_1448.pdf", 24.0], "اللغة الإنجليزية": ["primary_grade_04_term_1_english_language_1448.pdf", 27.7], "الدراسات الإسلامية": ["primary_grade_04_term_1_islamic_studies_1448.pdf", 17.8], "المهارات الحياتية والأسرية": ["primary_grade_04_term_1_life_and_family_skills_1448.pdf", 16.1], "الرياضيات": ["primary_grade_04_term_1_mathematics_1448.pdf", 122.3], "العلوم": ["primary_grade_04_term_1_science_1448.pdf", 111.5], "الدراسات الاجتماعية": ["primary_grade_04_term_1_social_studies_1448.pdf", 14.8]}, "خامس ابتدائي": {"لغتي": ["primary_grade_05_term_1_arabic_language_1448.pdf", 21.2], "المهارات الرقمية": ["primary_grade_05_term_1_digital_skills_1448.pdf", 32.9], "اللغة الإنجليزية": ["primary_grade_05_term_1_english_language_1448.pdf", 25.7], "الدراسات الإسلامية": ["primary_grade_05_term_1_islamic_studies_1448.pdf", 24.8], "المهارات الحياتية والأسرية": ["primary_grade_05_term_1_life_and_family_skills_1448.pdf", 16.0], "الرياضيات": ["primary_grade_05_term_1_mathematics_1448.pdf", 37.6], "العلوم": ["primary_grade_05_term_1_science_1448.pdf", 48.4], "الدراسات الاجتماعية": ["primary_grade_05_term_1_social_studies_1448.pdf", 14.0]}, "سادس ابتدائي": {"لغتي": ["primary_grade_06_term_1_arabic_language_1448.pdf", 23.0], "التربية الفنية": ["primary_grade_06_term_1_art_education_1448.pdf", 23.5], "المهارات الرقمية": ["primary_grade_06_term_1_digital_skills_1448.pdf", 29.7], "اللغة الإنجليزية": ["primary_grade_06_term_1_english_language_1448.pdf", 68.8], "الدراسات الإسلامية": ["primary_grade_06_term_1_islamic_studies_1448.pdf", 18.8], "المهارات الحياتية والأسرية": ["primary_grade_06_term_1_life_and_family_skills_1448.pdf", 13.9], "الرياضيات": ["primary_grade_06_term_1_mathematics_1448.pdf", 65.3], "تلاوة القرآن الكريم وتجويده": ["primary_grade_06_term_1_quran_recitation_and_tajweed_1448.pdf", 15.0], "العلوم": ["primary_grade_06_term_1_science_1448.pdf", 49.0], "الدراسات الاجتماعية": ["primary_grade_06_term_1_social_studies_1448.pdf", 16.1]}, "أول متوسط": {"لغتي الخالدة": ["middle_grade_01_term_1_arabic_language_1448.pdf", 31.1], "التربية الفنية": ["middle_grade_01_term_1_art_education_1448.pdf", 39.5], "اللغة الصينية": ["middle_grade_01_term_1_chinese_language_1448.pdf", 40.0], "المهارات الرقمية": ["middle_grade_01_term_1_digital_skills_1448.pdf", 51.3], "اللغة الإنجليزية": ["middle_grade_01_term_1_english_language_1448.pdf", 50.6], "الدراسات الإسلامية": ["middle_grade_01_term_1_islamic_studies_1448.pdf", 36.5], "المهارات الحياتية": ["middle_grade_01_term_1_life_skills_1448.pdf", 30.7], "الرياضيات": ["middle_grade_01_term_1_mathematics_1448.pdf", 27.8], "العلوم": ["middle_grade_01_term_1_science_1448.pdf", 48.0], "الدراسات الاجتماعية": ["middle_grade_01_term_1_social_studies_1448.pdf", 34.4], "التجويد": ["middle_grade_01_term_1_tajweed_1448.pdf", 27.4]}, "ثاني متوسط": {"لغتي الخالدة": ["middle_grade_02_term_1_arabic_language_1448.pdf", 33.9], "التربية الفنية": ["middle_grade_02_term_1_art_education_1448.pdf", 65.7], "اللغة الصينية": ["middle_grade_02_term_1_chinese_language_1448.pdf", 99.1], "المهارات الرقمية": ["middle_grade_02_term_1_digital_skills_1448.pdf", 56.6], "اللغة الإنجليزية": ["middle_grade_02_term_1_english_language_1448.pdf", 51.1], "الدراسات الإسلامية": ["middle_grade_02_term_1_islamic_studies_1448.pdf", 28.5], "المهارات الحياتية": ["middle_grade_02_term_1_life_skills_1448.pdf", 28.0], "الرياضيات": ["middle_grade_02_term_1_mathematics_1448.pdf", 35.5], "العلوم": ["middle_grade_02_term_1_science_1448.pdf", 46.0], "الدراسات الاجتماعية": ["middle_grade_02_term_1_social_studies_1448.pdf", 41.3], "التجويد": ["middle_grade_02_term_1_tajweed_1448.pdf", 20.8]}, "ثالث متوسط": {"لغتي الخالدة": ["middle_grade_03_term_1_arabic_language_1448.pdf", 38.0], "التربية الفنية": ["middle_grade_03_term_1_art_education_1448.pdf", 40.3], "التفكير الناقد": ["middle_grade_03_term_1_critical_thinking_1448.pdf", 35.0], "المهارات الرقمية": ["middle_grade_03_term_1_digital_skills_1448.pdf", 61.6], "اللغة الإنجليزية": ["middle_grade_03_term_1_english_language_1448.pdf", 55.1], "الدراسات الإسلامية": ["middle_grade_03_term_1_islamic_studies_1448.pdf", 34.5], "المهارات الحياتية": ["middle_grade_03_term_1_life_skills_1448.pdf", 31.2], "الرياضيات": ["middle_grade_03_term_1_mathematics_1448.pdf", 31.3], "العلوم": ["middle_grade_03_term_1_science_1448.pdf", 47.2], "الدراسات الاجتماعية": ["middle_grade_03_term_1_social_studies_1448.pdf", 40.5], "التجويد": ["middle_grade_03_term_1_tajweed_1448.pdf", 29.5]}};
+const GHREPO='ka70011801-coder/lijani-site',GHTAG='textbooks-1448',GHB='https://github.com/'+GHREPO+'/releases/download/'+GHTAG+'/';
+const BKDL=(()=>{try{return JSON.parse(localStorage.getItem('lj_bk_dl'))||{}}catch(e){return{}}})();
+const bkSaveDL=()=>{try{localStorage.setItem('lj_bk_dl',JSON.stringify(BKDL))}catch(e){}};
+const BKI=[[/رياضيات|الهندسة|المالية/,'🔢'],[/علوم|أحياء|الأحياء/,'🔬'],[/فيزياء/,'⚛️'],[/كيمياء/,'⚗️'],[/لغتي|عربي|كفايات|الأدبية|اللغوية/,'📖'],[/إنجليزي|English|Literacy/,'🔤'],[/صيني/,'🈶'],[/قرآن|تلاوة|تجويد|قراءات|تفسير/,'📗'],[/إسلامية|توحيد|حديث|فقه/,'🕌'],[/اجتماعية|جغرافيا|تاريخ|وطنية/,'🌍'],[/فني|فنون|أزياء/,'🎨'],[/رقمية|تقنية|حاسب|بيانات|إنترنت/,'💻'],[/حياتية|أسرية|مهنية|إدارية/,'🏠'],[/بدنية|لياقة|صحية/,'⚽'],[/تفكير/,'🧠']];
+const bkIcon=s=>{for(const x of BKI)if(x[0].test(s))return x[1];return '📘'};
+const BK={assets:null,rows:{},stage:'',q:'',msg:'',busy:'',loaded:false};
 const bkUrl=r=>/^https?:\/\//.test(r.path)?r.path:SBU+'/storage/v1/object/public/books/'+r.path;
 const bkId=(st,sb)=>{let h=5381;const s=st+'|'+sb;for(let i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))>>>0;return 'b'+h.toString(16)};
 const bkEl=document.createElement('div');bkEl.id='ljBk';bkEl.className='noprint';bkEl.style.cssText='position:fixed;inset:0;z-index:8550;overflow:auto;background:var(--bg,#f4f7fb);direction:rtl;padding:14px 12px 40px;display:none';document.body.appendChild(bkEl);
 const stagesOf=()=>{try{const k=Object.keys(DATA);return BKORD.filter(x=>k.includes(x)).concat(k.filter(x=>!BKORD.includes(x)))}catch(e){return[]}};
-const subjsOf=st=>{try{return Object.keys(DATA[st]||{})}catch(e){return[]}};
-async function loadBk(){try{const t=sessT()||SBK;const r=await fetch(SBU+'/rest/v1/book_files?select=id,stage,subject,title,path,size_mb&limit=2000',{headers:{apikey:SBK,Authorization:'Bearer '+t}});
+const subjsOf=st=>{let a=[];try{a=Object.keys(DATA[st]||{})}catch(e){}Object.keys(BKCAT[st]||{}).forEach(x=>{if(!a.includes(x))a.push(x)});return a};
+async function loadAssets(){try{const k='lj_bk_assets',c=JSON.parse(localStorage.getItem(k)||'null');if(c&&Date.now()-c.t<3600000){BK.assets=c.a;return}
+  const r=await fetch('https://api.github.com/repos/'+GHREPO+'/releases/tags/'+GHTAG);if(!r.ok)throw new Error(r.status);const rel=await r.json();
+  const r2=await fetch(rel.assets_url+'?per_page=100');const as=await r2.json();const o={};(as||[]).forEach(x=>{o[x.name]=1});BK.assets=o;localStorage.setItem(k,JSON.stringify({t:Date.now(),a:o}))}catch(e){try{const c=JSON.parse(localStorage.getItem('lj_bk_assets')||'null');BK.assets=c?c.a:{}}catch(x){BK.assets={}}}
+  if(bkEl.style.display==='block')paintBk()}
+async function loadBk(){loadAssets();try{const t=sessT()||SBK;const r=await fetch(SBU+'/rest/v1/book_files?select=id,stage,subject,title,path,size_mb&limit=2000',{headers:{apikey:SBK,Authorization:'Bearer '+t}});
   if(!r.ok)throw new Error(r.status);const a=await r.json();BK.rows={};a.forEach(x=>BK.rows[x.id]=x);BK.loaded=true;BK.msg=''}catch(e){BK.msg='تعذّر جلب قائمة الكتب (تأكد من الاتصال، أو أن المالك نفّذ ملف books_storage.sql)'}
   if(bkEl.style.display==='block')paintBk()}
 function paintBk(){const own=(OWN||ownerCached());const S=stagesOf();if(!BK.stage||!S.includes(BK.stage))BK.stage=S.find(x=>get().stages.length===0)||S[0]||'';
@@ -57002,14 +57076,19 @@ function paintBk(){const own=(OWN||ownerCached());const S=stagesOf();if(!BK.stag
   <div class="hb-who">اضغط اسم المادة لتحميل كتابها (PDF). ${BK.loaded?`المتوفر الآن: <b>${total}</b> كتابًا.`:'جارٍ تحميل القائمة…'}${BK.msg?`<br><span style="color:#b45309">${E(BK.msg)}</span>`:''}</div>
   <div class="pf-c">${S.map(s=>`<button type="button" data-k="stg" data-v="${E(s)}" class="${s===BK.stage?'on':''}">${E(s)}</button>`).join('')}</div>
   <input class="pf-i" id="bkQ" value="${E(BK.q)}" placeholder="ابحث عن مادة…" style="margin:8px 0">
-  ${list.map(s=>{const id=bkId(BK.stage,s),r=BK.rows[id],u=r?bkUrl(r):'';return `<div class="hb-who" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">${r?`<a href="${E(u)}" target="_blank" rel="noopener" download style="font-weight:800;color:var(--pri,#0b6fb3);text-decoration:none;flex:1;min-width:55%">📥 ${E(s)}${r.size_mb?' <small style="font-weight:500;color:var(--mut,#64748b)">('+Math.round(r.size_mb)+' م.ب)</small>':''}</a>`:`<b style="flex:1;min-width:55%">${E(s)}</b><span class="pf-m" style="margin:0">لم يُرفع بعد</span>`}${own?`<span style="display:flex;gap:6px;flex-wrap:wrap"><label class="hb-b" style="cursor:pointer">${BK.busy===id?'⏳ '+E(BK.pct||''):(r?'استبدال':'⬆️ رفع')}<input type="file" accept="application/pdf" data-k="up" data-v="${E(s)}" hidden></label><button type="button" class="hb-b" data-k="lnk" data-v="${E(s)}">🔗 رابط</button></span>`:''}${own&&BK.edit===id?`<div style="width:100%;display:flex;gap:6px"><input class="pf-i" id="bkU" placeholder="https://… رابط تحميل مباشر للكتاب" value="${E(r&&/^https?:/.test(r.path)?r.path:'')}"><button type="button" class="hb-b" data-k="lsv" data-v="${E(s)}">حفظ</button></div>`:''}
-  </div>`}).join('')||'<div class="pf-m">لا توجد مواد</div>'}
+  <div class="bk-g">${list.map(s=>{const id=bkId(BK.stage,s),r=BK.rows[id],ce=(BKCAT[BK.stage]||{})[s],cu=(!r&&ce&&BK.assets&&BK.assets[ce[0]])?GHB+ce[0]:'',u=r?bkUrl(r):cu,sz=r?r.size_mb:(ce&&cu?ce[1]:null);
+    const st=!u?'x':(BKDL[id]?'a':'f');const lab=st==='x'?'لم يُرفع بعد':st==='f'?'⬇ اضغط للتنزيل'+(sz?' · '+Math.round(sz)+' م.ب':''):'✓ تم التنزيل · اضغط للفتح';
+    return `<div class="bk-c"><button type="button" class="bk-t ${st}" data-k="tap" data-v="${E(s)}"${u?'':' disabled'}><span class="i">${bkIcon(s)}</span><b>${E(s)}</b><small>${lab}</small></button>${own?`<div class="bk-o"><label class="hb-b" style="cursor:pointer">${BK.busy===id?'⏳ '+E(BK.pct||''):(r?'استبدال':'⬆️ رفع')}<input type="file" accept="application/pdf" data-k="up" data-v="${E(s)}" hidden></label><button type="button" class="hb-b" data-k="lnk" data-v="${E(s)}">🔗</button></div>${ce&&!u?`<div class="pf-m" style="margin:0;font-size:.7em" dir="ltr">${E(ce[0])}</div>`:''}${BK.edit===id?`<div style="display:flex;gap:4px"><input class="pf-i" id="bkU" placeholder="https://…" value="${E(r&&/^https?:/.test(r.path)?r.path:'')}"><button type="button" class="hb-b" data-k="lsv" data-v="${E(s)}">حفظ</button></div>`:''}`:''}</div>`}).join('')||'<div class="pf-m">لا توجد مواد</div>'}</div>
   </div>`}
 function openBk(){hub.classList.remove('on');bkEl.style.display='block';document.body.style.overflow='hidden';home.style.display='none';paintBk();loadBk()}
 function closeBk(){bkEl.style.display='none';openHub()}
 bkEl.addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;const a=b.dataset.k;
   if(a==='home'){closeBk();return}
   if(a==='stg'){BK.stage=b.dataset.v;paintBk();bkEl.scrollTop=0;return}
+  if(a==='tap'){const s=b.dataset.v,id=bkId(BK.stage,s),r=BK.rows[id],ce=(BKCAT[BK.stage]||{})[s],u=r?bkUrl(r):(ce&&BK.assets&&BK.assets[ce[0]]?GHB+ce[0]:'');if(!u)return;
+    const a2=document.createElement('a');a2.href=u;a2.target='_blank';a2.rel='noopener';a2.download='';document.body.appendChild(a2);a2.click();a2.remove();
+    b.classList.add('a');b.classList.remove('f');const sm=b.querySelector('small');if(sm)sm.textContent='⏳ بدأ التنزيل…';
+    setTimeout(()=>{BKDL[id]=Date.now();bkSaveDL();if(bkEl.style.display==='block')paintBk()},2500);return}
   if(a==='lnk'){const id=bkId(BK.stage,b.dataset.v);BK.edit=BK.edit===id?'':id;paintBk();return}
   if(a==='lsv'){saveLink(BK.stage,b.dataset.v)}});
 bkEl.addEventListener('input',e=>{if(e.target.id==='bkQ'){BK.q=e.target.value;const p=e.target.selectionStart;paintBk();const x=bkEl.querySelector('#bkQ');if(x){x.focus();try{x.setSelectionRange(p,p)}catch(z){}}}});
@@ -57034,6 +57113,40 @@ function uploadBk(st,sb,file){const id=bkId(st,sb),path='b/'+id+'.pdf';
       if(!r.ok)throw new Error(r.status);BK.rows[id]=row;BK.msg='✓ رُفع كتاب «'+sb+'»'}catch(e){BK.msg='رُفع الملف لكن تعذّر تسجيله في القائمة ('+e.message+')'}
     BK.busy='';paintBk()};
   x.send(file)}
+
+/* ---------- توزيع المنهج للمعلم: جاهز بحسب مواده، تنزيل PDF / Word ---------- */
+const DS={term:(()=>{const m=new Date().getMonth()+1;return(m>=8||m===1)?'1':'2'})(),busy:'',msg:''};
+const dsEl=document.createElement('div');dsEl.id='ljDist';dsEl.className='noprint';dsEl.style.cssText='position:fixed;inset:0;z-index:8550;overflow:auto;background:var(--bg,#f4f7fb);direction:rtl;padding:14px 12px 40px;display:none';document.body.appendChild(dsEl);
+const isOwnerNow=()=>OWN||ownerCached();
+const GORD=(()=>{const a=[];Object.keys(SUBJ).forEach(s=>Object.keys(SUBJ[s]).forEach(g=>a.push(g)));return a})();
+function paintDist(){const p=get();
+  const by={};p.subjects.forEach(k=>{const i=k.indexOf('|'),g=k.slice(0,i),sb=k.slice(i+1);if(g==='مخصص')return;(by[g]=by[g]||[]).push(sb)});
+  const gs=Object.keys(by).sort((a,b)=>GORD.indexOf(a)-GORD.indexOf(b));
+  dsEl.innerHTML=`<div class="hb-w"><div class="hb-top"><b>🗂️ توزيع المنهج</b><button type="button" class="hb-b" data-d="home">🏠 الرئيسية</button></div>
+  <div class="pf-c"><button type="button" data-d="term" data-v="1" class="${DS.term==='1'?'on':''}">الفصل الدراسي الأول</button><button type="button" data-d="term" data-v="2" class="${DS.term==='2'?'on':''}">الفصل الدراسي الثاني</button></div>
+  <div class="hb-who">يظهر هنا توزيع المواد التي اخترتها في «بياناتي» جاهزًا بتقويم الوزارة. اضغط PDF أو Word للتنزيل.${DS.msg?`<br><b style="color:#b45309">${E(DS.msg)}</b>`:''}</div>
+  ${isOwnerNow()?`<div class="hb-l" style="margin:0 0 10px"><button type="button" data-d="setup">⚙️ إعداد التقويم والأسابيع (للمالك)</button></div>`:''}
+  ${gs.length?gs.map(g=>`<div style="margin-top:12px"><div style="font-weight:800;color:var(--pri,#0b6fb3);border-bottom:2px solid var(--line,#dde5ef);padding-bottom:3px">${E('الصف '+g)}</div>${by[g].map(sb=>{const id=g+'|'+sb;return `<div class="hb-who" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:6px 0"><b>${E(sb)}</b><span style="display:flex;gap:6px">${DS.busy===id?'<span class="pf-m" style="margin:0">⏳ جارٍ التجهيز…</span>':`<button type="button" class="hb-b" data-d="pdf" data-v="${E(id)}">📄 PDF</button>${window.ReactNativeWebView?'':`<button type="button" class="hb-b" data-d="doc" data-v="${E(id)}">📝 Word</button>`}`}</span></div>`}).join('')}</div>`).join(''):`<div class="hb-who"><b style="color:#b45309">لم تختر موادك بعد.</b><br>افتح «بياناتي» واختر المرحلة والمواد التي تُدرّسها لتظهر هنا.</div><button type="button" class="hb-b p" data-d="prof">⚙️ فتح بياناتي</button>`}
+  </div>`}
+function openDist(){hub.classList.remove('on');dsEl.style.display='block';document.body.style.overflow='hidden';home.style.display='none';DS.msg='';paintDist();
+  try{if(window.__prep&&__prep.owner)__prep.owner().then(v=>{if(v!==OWN){OWN=v;if(dsEl.style.display==='block')paintDist()}})}catch(e){}}
+function closeDist(){dsEl.style.display='none';openHub()}
+async function genDist(id,kind){const p=get();if(!complete(p)){DS.msg='أكمل بياناتك أولًا (الاسم والمدرسة والإدارة والمدير).';paintDist();openProf(()=>{apply(get());genDist(id,kind)});return}
+  const i=id.indexOf('|'),grade=id.slice(0,i),subject=id.slice(i+1);
+  DS.busy=id;DS.msg='';paintDist();
+  try{apply(p);const r=await window.__prepDist({grade,subject,term:DS.term,edu:p.edu,tn:p.name,tg:p.tg,pn:p.principal,pg:p.pg});
+    if(r.err){DS.msg=subject+': '+r.err}
+    else if(kind==='pdf'){if(window.ReactNativeWebView&&typeof rptPdf==='function')await rptPdf(r.pdf,r.fname+'.pdf');else if(typeof rptPrint==='function')rptPrint(r.pdf);else window.print()}
+    else{const html='<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><style>@page{size:A4 landscape;margin:12mm}body{direction:rtl;font-family:Arial,sans-serif}table{border-collapse:collapse}</style></head><body dir="rtl">'+r.word+'</body></html>';
+      const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+html],{type:'application/msword'}));a.download=r.fname+'.doc';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500)}
+  }catch(e){DS.msg='تعذّر التجهيز (تحقق من الاتصال)'}
+  DS.busy='';paintDist()}
+dsEl.addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(!b)return;const a=b.dataset.d;
+  if(a==='home'){closeDist();return}
+  if(a==='term'){DS.term=b.dataset.v;DS.msg='';paintDist();return}
+  if(a==='prof'){openProf();return}
+  if(a==='setup'){dsEl.style.display='none';openPrep(1);return}
+  if(a==='pdf'||a==='doc'){genDist(b.dataset.v,a)}});
 
 }catch(err){try{console.error('hub',err)}catch(e){}}})();
 
