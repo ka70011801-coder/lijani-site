@@ -56847,11 +56847,11 @@ function onChange(e){
 
 function open(){
   if(window.LJ&&LJ.gate&&!LJ.gate('teacher'))return;
-  S=load();sigCheck();if(!S.send.wk||!activeWeeks().some(x=>x.n===S.send.wk))S.send.wk=curWeekN()||0;render();ov.classList.add('on');document.body.style.overflow='hidden';loadProfile();
+  S=load();try{window.__prepInit&&window.__prepInit(S)}catch(e){}sigCheck();if(!S.send.wk||!activeWeeks().some(x=>x.n===S.send.wk))S.send.wk=curWeekN()||0;render();ov.classList.add('on');document.body.style.overflow='hidden';loadProfile();
   ISADM=null;checkAdmin().then(v=>{if(v&&ov&&S.tab===1)paint()});
 }
-function close(){entryBadge();if(ov)ov.classList.remove('on');document.body.style.overflow='';try{if(window.ReactNativeWebView)window.ReactNativeWebView.postMessage(JSON.stringify({type:'PREP_END'}))}catch(e){}}
-window.__prep={open,close,get S(){return S},render,distribute,parseWeeksText,recompute,setSlot,printHtml,sigCheck,schedSig,sendCheck,optSummary,s3Payload};
+function close(){try{window.__prepClosed&&window.__prepClosed()}catch(e){}entryBadge();if(ov)ov.classList.remove('on');document.body.style.overflow='';try{if(window.ReactNativeWebView)window.ReactNativeWebView.postMessage(JSON.stringify({type:'PREP_END'}))}catch(e){}}
+window.__prep={owner:checkAdmin,open,close,get S(){return S},render,distribute,parseWeeksText,recompute,setSlot,printHtml,sigCheck,schedSig,sendCheck,optSummary,s3Payload};
 
 /* ---------- زر الدخول بجانب «وضع الطالب» ---------- */
 try{
@@ -56868,6 +56868,174 @@ try{
 }catch(e){}
 }catch(err){try{console.error('prep',err)}catch(e){}}
 })();
+
+/* ===== شاشة المعلم: ست أيقونات + بيانات المعلم ===== */
+(function(){try{
+const PREP_PUBLIC=false; /* غيّرها إلى true لإظهار التحضير والتوزيع لكل المعلمين */
+const PK='lj_teacher',RKEY='lj_hub_role';
+const SUBJ={"الابتدائي": ["القرآن الكريم والدراسات الإسلامية", "اللغة العربية", "الرياضيات", "العلوم", "اللغة الإنجليزية", "التربية الفنية", "التربية البدنية والدفاع عن النفس", "المهارات الحياتية والأسرية", "الدراسات الاجتماعية", "المهارات الرقمية"], "المتوسط": ["القرآن الكريم والدراسات الإسلامية", "اللغة العربية", "الدراسات الاجتماعية", "الرياضيات", "العلوم", "اللغة الإنجليزية", "المهارات الرقمية", "التربية الفنية", "التربية البدنية والدفاع عن النفس", "المهارات الحياتية والأسرية", "التفكير الناقد"], "الثانوي": ["القرآن وتفسيره", "الكفايات اللغوية 1", "اللغة الإنجليزية 1", "الرياضيات 1", "التقنية الرقمية 1", "الأحياء 1", "التفكير الناقد", "علم البيئة", "الفيزياء 1", "التربية المهنية", "التربية الصحية والبدنية 1", "المعرفة المالية", "الحديث 1", "الكيمياء 1", "الدراسات الاجتماعية", "التوحيد 1", "الفنون", "اللياقة والثقافة الصحية", "اللغة الإنجليزية 2", "الرياضيات 2", "الكيمياء 2", "الأحياء 2", "الكفايات اللغوية 2", "التقنية الرقمية 2", "التاريخ", "الفيزياء 2", "علم البيانات", "الهندسة", "إنترنت الأشياء", "مبادئ العلوم الصحية", "صناعة القرار في الأعمال", "مقدمة في الأعمال", "مبادئ الاقتصاد", "الإدارة المالية", "التفسير 1", "الدراسات اللغوية", "القرآن الكريم 2", "القراءات 1", "التوحيد 2", "القراءات 2", "الحديث 2", "علوم القرآن", "البحث ومصادر المعلومات", "الجغرافيا", "التقنية الرقمية 3", "الكيمياء 3", "اللغة الإنجليزية 3", "الرياضيات 3", "الفيزياء 3", "مجال اختياري", "الفقه 1", "المهارات الحياتية", "المواطنة الرقمية", "علوم الأرض والفضاء", "الدراسات الأدبية", "الدراسات النفسية والاجتماعية", "التربية الصحية والبدنية 2", "الذكاء الاصطناعي", "هندسة البرمجيات", "التصميم الهندسي", "الأمن السيبراني", "مشروع التخرج", "الرعاية الصحية", "أنظمة جسم الإنسان", "الإحصاء", "الدراسات البلاغية والنقدية", "مبادئ القانون", "تخطيط الحملات التسويقية", "السكرتارية والإدارة المكتبية", "إدارة الفعاليات", "تطبيقات في القانون", "مبادئ الإدارة", "القرآن الكريم 3", "مصطلح الحديث", "الفرائض", "التفسير 2", "أصول الفقه", "الفقه 2"]};
+const E=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const $=(s,r)=>(r||document).querySelector(s);
+const DEF={name:'',tg:'f',school:'',edu:'',principal:'',pg:'f',stages:[],subjects:[],custom:[]};
+function get(){try{return Object.assign({},DEF,JSON.parse(localStorage.getItem(PK))||{})}catch(e){return Object.assign({},DEF)}}
+function put(p){try{localStorage.setItem(PK,JSON.stringify(p))}catch(e){}}
+const complete=p=>!!(p.name&&p.school&&p.edu&&p.principal);
+function apply(p){
+  try{const o=JSON.parse(localStorage.getItem('schoolInfo'))||{};o.school=p.school||o.school||'';o.edu=p.edu||o.edu||'';localStorage.setItem('schoolInfo',JSON.stringify(o));
+    const a=$('#fSch'),b=$('#fEdu');if(a&&p.school)a.value=p.school;if(b&&p.edu)b.value=p.edu}catch(e){}
+}
+let NEXTTAB=0;window.__prepInit=S=>{const p=get();S.teacher=S.teacher||{};S.principal=S.principal||{};if(p.name){S.teacher.name=p.name;S.teacher.g=p.tg}if(p.principal){S.principal.name=p.principal;S.principal.g=p.pg}if(NEXTTAB){S.tab=NEXTTAB;NEXTTAB=0}};
+window.LJ_PROFILE={get,apply:()=>apply(get()),complete:()=>complete(get())};
+/* ---------- الأنماط ---------- */
+const st=document.createElement('style');st.textContent=`
+#bkStart,#prepOpen1,#prepOpen2,#revOpen1,#revOpen2{display:none!important}
+#ljHub,#ljProf{position:fixed;inset:0;z-index:8500;overflow:auto;background:var(--bg,#f4f7fb);direction:rtl;padding:14px 12px 40px;display:none}
+#ljProf{z-index:8600}
+#ljHub.on,#ljProf.on{display:block}
+.hb-w{max-width:560px;margin:0 auto}
+.hb-top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}
+.hb-top b{font-size:1.25em;color:var(--pri,#0b6fb3)}
+.hb-who{background:var(--card,#fff);border:1px solid var(--line,#dde5ef);border-radius:14px;padding:10px 12px;margin-bottom:12px;font-size:.92em;line-height:1.8}
+.hb-g{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.hb-t{background:var(--card,#fff);border:2.5px solid var(--pri,#0b6fb3);color:var(--pri,#0b6fb3);border-radius:18px;padding:20px 8px;font:inherit;font-weight:800;font-size:1.05em;cursor:pointer;text-align:center;line-height:1.6}
+.hb-t .i{display:block;font-size:2.1em;margin-bottom:4px}
+.hb-t small{display:block;font-weight:500;color:var(--mut,#64748b);font-size:.72em}
+.hb-t.soon{opacity:.55;border-style:dashed}
+.hb-t:active{background:var(--pri2,#e6f1fb)}
+.hb-l{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.hb-l button,.hb-b{border:1px solid var(--line,#cfd8e3);background:var(--card,#fff);color:var(--ink,#1f2937);border-radius:12px;padding:10px 14px;font:inherit;font-weight:700;cursor:pointer}
+.hb-b.p{background:var(--pri,#0b6fb3);color:#fff;border-color:var(--pri,#0b6fb3);width:100%;padding:14px;font-size:1.05em;margin-top:12px}
+#ljHome{position:fixed;bottom:14px;left:10px;box-shadow:0 2px 8px rgba(0,0,0,.2);z-index:8000;display:none;border:2px solid var(--pri,#0b6fb3);background:var(--card,#fff);color:var(--pri,#0b6fb3);border-radius:12px;padding:7px 12px;font:inherit;font-weight:800;cursor:pointer}
+.pf-f{display:block;margin:10px 0 3px;font-weight:700;font-size:.92em}
+.pf-i{width:100%;box-sizing:border-box;border:1px solid var(--line,#cfd8e3);border-radius:10px;padding:11px;font:inherit;background:var(--card,#fff);color:var(--ink,#1f2937)}
+.pf-r{display:flex;gap:16px;margin:6px 0}
+.pf-c{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.pf-c button{border:1px solid var(--line,#cfd8e3);background:var(--card,#fff);color:var(--ink,#1f2937);border-radius:999px;padding:7px 12px;font:inherit;cursor:pointer}
+.pf-c button.on{background:var(--pri,#0b6fb3);border-color:var(--pri,#0b6fb3);color:#fff}
+.pf-m{color:#b45309;font-size:.88em;margin-top:6px;min-height:1.2em}
+@media print{#ljHub,#ljProf,#ljHome{display:none!important}}`;
+document.head.appendChild(st);
+const hub=document.createElement('div');hub.id='ljHub';hub.className='noprint';document.body.appendChild(hub);
+const prof=document.createElement('div');prof.id='ljProf';prof.className='noprint';document.body.appendChild(prof);
+const home=document.createElement('button');home.type='button';home.id='ljHome';home.textContent='🏠 الرئيسية';document.body.appendChild(home);
+let OWN=false,after=null;
+const ownerCached=()=>{try{return localStorage.getItem('lj_prep_owner')==='1'}catch(e){return false}};
+const canPrep=()=>PREP_PUBLIC||OWN||ownerCached();
+/* ---------- الشاشة الرئيسية للمعلم ---------- */
+const TILES=[['prep','📚','تحضير الدروس','خطة وتحضير مدرستي'],['dist','🗂️','توزيع المنهج','أسابيع وفهرس'],['exams','📝','الاختبارات','إعداد وطباعة وتصحيح'],['books','📖','الكتب','تحميل كتب المواد'],['log','🏅','سجل إنجاز المعلم','قريبًا'],['ws','📄','أوراق العمل والمذكرات','قريبًا']];
+function paintHub(){const p=get();
+  hub.innerHTML=`<div class="hb-w"><div class="hb-top"><b>👨‍🏫 وضع ${p.tg==='m'?'المعلم':'المعلمة'}</b><button type="button" class="hb-b" data-h="prof">⚙️ بياناتي</button></div>
+  <div class="hb-who">${complete(p)?`${p.tg==='m'?'المعلم':'المعلمة'}: <b>${E(p.name)}</b><br>المدرسة: ${E(p.school)} — ${E(p.edu)}<br>${p.pg==='m'?'المدير':'المديرة'}: ${E(p.principal)}`:'<b style="color:#b45309">أكمل بياناتك أولًا (الاسم والمدرسة والإدارة والمدير) لتظهر في الاختبارات والتحضير.</b>'}${p.stages.length?`<br>المرحلة: ${E(p.stages.join('، '))} · ${p.subjects.length} مادة`:''}</div>
+  <div class="hb-g">${TILES.map(t=>{const soon=t[0]==='log'||t[0]==='ws'||((t[0]==='prep'||t[0]==='dist')&&!canPrep());return `<button type="button" class="hb-t${soon?' soon':''}" data-h="${t[0]}"><span class="i">${t[1]}</span>${t[2]}<small>${soon&&t[0]!=='log'&&t[0]!=='ws'?'قريبًا':t[3]}</small></button>`}).join('')}</div>
+  <div class="hb-l"><button type="button" data-h="role">🔄 تبديل الدور (مدرسة / طالب)</button></div></div>`}
+function openHub(){hub.classList.add('on');home.style.display='none';document.body.style.overflow='hidden';paintHub();
+  try{if(window.__prep&&__prep.owner)__prep.owner().then(v=>{if(v!==OWN){OWN=v;if(hub.classList.contains('on'))paintHub()}})}catch(e){}}
+function closeHub(){hub.classList.remove('on');document.body.style.overflow='';if(localStorage.getItem(RKEY)==='teacher')home.style.display='block'}
+home.onclick=openHub;
+/* ---------- بيانات المعلم ---------- */
+let PF=null;
+function paintProf(){const p=PF;const sel=p.stages.length?p.stages:[];
+  const subs=[].concat(...sel.map(s=>(SUBJ[s]||[]).map(x=>[s,x])),(p.custom||[]).map(x=>['مخصص',x]));
+  const q=(PF._q||'').trim();
+  prof.innerHTML=`<div class="hb-w"><div class="hb-top"><b>⚙️ بيانات ${p.tg==='m'?'المعلم':'المعلمة'}</b><button type="button" class="hb-b" data-p="x">إغلاق ✕</button></div>
+  <label class="pf-f">${p.tg==='m'?'اسم المعلم':'اسم المعلمة'}</label><input class="pf-i" id="pfN" value="${E(p.name)}" placeholder="الاسم الثلاثي">
+  <div class="pf-r"><label><input type="radio" name="pfg" value="m"${p.tg==='m'?' checked':''}> معلم</label><label><input type="radio" name="pfg" value="f"${p.tg==='f'?' checked':''}> معلمة</label></div>
+  <label class="pf-f">اسم المدرسة</label><input class="pf-i" id="pfS" value="${E(p.school)}" placeholder="مثال: ثانوية الملك فهد">
+  <label class="pf-f">الإدارة (إدارة التعليم)</label><input class="pf-i" id="pfE" value="${E(p.edu)}" placeholder="مثال: الإدارة العامة للتعليم بمنطقة ...">
+  <label class="pf-f">اسم ${p.pg==='m'?'مدير':'مديرة'} المدرسة</label><input class="pf-i" id="pfP" value="${E(p.principal)}" placeholder="الاسم">
+  <div class="pf-r"><label><input type="radio" name="pfp" value="m"${p.pg==='m'?' checked':''}> مدير</label><label><input type="radio" name="pfp" value="f"${p.pg==='f'?' checked':''}> مديرة</label></div>
+  <label class="pf-f">المرحلة (يمكن اختيار أكثر من مرحلة)</label><div class="pf-c">${Object.keys(SUBJ).map(s=>`<button type="button" data-p="stg" data-v="${E(s)}" class="${p.stages.includes(s)?'on':''}">${E(s)}</button>`).join('')}</div>
+  ${sel.length?`<label class="pf-f">المواد التي تُدرّسها</label><input class="pf-i" id="pfQ" value="${E(q)}" placeholder="ابحث عن مادة…"><div class="pf-c" id="pfSub">${subs.filter(x=>!q||x[1].includes(q)).map(x=>`<button type="button" data-p="sub" data-v="${E(x[0]+'|'+x[1])}" class="${p.subjects.includes(x[0]+'|'+x[1])?'on':''}">${E(x[1])}${sel.length>1&&x[0]!=='مخصص'?' · '+E(x[0]):''}</button>`).join('')||'<span class="pf-m">لا توجد نتائج</span>'}</div>
+  <div style="display:flex;gap:6px"><input class="pf-i" id="pfC" placeholder="مادة غير موجودة؟ اكتب اسمها"><button type="button" class="hb-b" data-p="add">إضافة</button></div>`:'<div class="pf-m">اختر المرحلة لتظهر موادها.</div>'}
+  <div class="pf-m" id="pfM">${E(PF._m||'')}</div>
+  <button type="button" class="hb-b p" data-p="save">${PF._next?'حفظ ومتابعة':'حفظ واعتماد'}</button></div>`;
+}
+function readProf(){const g=id=>($(id,prof)||{value:''}).value.trim();
+  if($('#pfN',prof)){PF.name=g('#pfN');PF.school=g('#pfS');PF.edu=g('#pfE');PF.principal=g('#pfP');
+    const a=prof.querySelector('input[name=pfg]:checked'),b=prof.querySelector('input[name=pfp]:checked');if(a)PF.tg=a.value;if(b)PF.pg=b.value}}
+function openProf(next){PF=get();PF._next=next||null;PF._m='';prof.classList.add('on');paintProf();prof.scrollTop=0}
+function closeProf(){prof.classList.remove('on');PF=null}
+prof.addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b||!PF)return;readProf();const a=b.dataset.p;
+  if(a==='x'){closeProf();return}
+  if(a==='stg'){const v=b.dataset.v,i=PF.stages.indexOf(v);if(i>=0){PF.stages.splice(i,1);PF.subjects=PF.subjects.filter(x=>x.split('|')[0]!==v)}else PF.stages.push(v);paintProf();return}
+  if(a==='sub'){const v=b.dataset.v,i=PF.subjects.indexOf(v);i>=0?PF.subjects.splice(i,1):PF.subjects.push(v);paintProf();return}
+  if(a==='add'){const v=($('#pfC',prof)||{value:''}).value.trim();if(v){PF.custom=PF.custom||[];if(!PF.custom.includes(v))PF.custom.push(v);const k='مخصص|'+v;if(!PF.subjects.includes(k))PF.subjects.push(k)}paintProf();return}
+  if(a==='save'){const miss=[];if(!PF.name)miss.push('الاسم');if(!PF.school)miss.push('المدرسة');if(!PF.edu)miss.push('الإدارة');if(!PF.principal)miss.push('اسم '+(PF.pg==='m'?'المدير':'المديرة'));
+    if(PF._next&&miss.length){PF._m='أكمل: '+miss.join('، ');paintProf();return}
+    const nx=PF._next;delete PF._q;delete PF._m;delete PF._next;put(PF);apply(PF);closeProf();paintHub();if(nx)nx();return}
+});
+prof.addEventListener('input',e=>{if(e.target.id==='pfQ'&&PF){readProf();PF._q=e.target.value;const pos=e.target.selectionStart;paintProf();const q=$('#pfQ',prof);if(q){q.focus();try{q.setSelectionRange(pos,pos)}catch(x){}}}});
+/* ---------- فتح الأقسام ---------- */
+function needInfo(fn){const p=get();if(complete(p)){apply(p);fn();return}openProf(()=>{apply(get());fn()})}
+function openPrep(tab){needInfo(()=>{try{apply(get());NEXTTAB=tab||0;closeHub();window.__hubFrom=1;__prep.open()}catch(e){}})}
+hub.addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(!b)return;const a=b.dataset.h;
+  if(a==='prof'){openProf();return}
+  if(a==='role'){closeHub();localStorage.removeItem(RKEY);home.style.display='none';try{LJ.showRole()}catch(x){}return}
+  if(a==='prep'||a==='dist'){if(!canPrep()){return}openPrep(a==='dist'?2:0);return}
+  if(a==='exams'){closeHub();try{openBanks()}catch(x){}try{go(1)}catch(x){}window.scrollTo(0,0);return}
+  if(a==='books'){openBk();return}
+});
+/* عند إغلاق التحضير نعود للشاشة الرئيسية */
+window.__prepClosed=()=>{if(window.__hubFrom){window.__hubFrom=0;setTimeout(openHub,50)}};
+/* ---------- ربط اختيار الدور ---------- */
+document.addEventListener('click',e=>{const b=e.target.closest('#ljGate .rb[data-r]');if(!b)return;
+  if(b.dataset.r==='teacher'){localStorage.setItem(RKEY,'teacher');setTimeout(openHub,300)}else{localStorage.removeItem(RKEY);home.style.display='none'}},true);
+function boot(){try{if(localStorage.getItem(RKEY)==='teacher'&&!document.querySelector('#ljGate .gt')){openHub()}}catch(e){}}
+setTimeout(boot,900);
+/* ---------- مكتبة الكتب (ملفات PDF على Supabase Storage) ---------- */
+const SBU='https://btfivowxawsxvjjptjug.supabase.co',SBK='sb_publishable_fbB82BEPTXL57ywzq6DPzA_s0g9nUxq';
+const sessT=()=>{try{const s=JSON.parse(localStorage.getItem('lj_sess'));return s&&s.access_token||''}catch(e){return ''}};
+const BKORD=['أول ابتدائي','ثاني ابتدائي','ثالث ابتدائي','رابع ابتدائي','خامس ابتدائي','سادس ابتدائي','أول متوسط','ثاني متوسط','ثالث متوسط','أول ثانوي','ثاني ثانوي','ثالث ثانوي'];
+const BK={rows:{},stage:'',q:'',msg:'',busy:'',loaded:false};
+const bkUrl=r=>/^https?:\/\//.test(r.path)?r.path:SBU+'/storage/v1/object/public/books/'+r.path;
+const bkId=(st,sb)=>{let h=5381;const s=st+'|'+sb;for(let i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))>>>0;return 'b'+h.toString(16)};
+const bkEl=document.createElement('div');bkEl.id='ljBk';bkEl.className='noprint';bkEl.style.cssText='position:fixed;inset:0;z-index:8550;overflow:auto;background:var(--bg,#f4f7fb);direction:rtl;padding:14px 12px 40px;display:none';document.body.appendChild(bkEl);
+const stagesOf=()=>{try{const k=Object.keys(DATA);return BKORD.filter(x=>k.includes(x)).concat(k.filter(x=>!BKORD.includes(x)))}catch(e){return[]}};
+const subjsOf=st=>{try{return Object.keys(DATA[st]||{})}catch(e){return[]}};
+async function loadBk(){try{const t=sessT()||SBK;const r=await fetch(SBU+'/rest/v1/book_files?select=id,stage,subject,title,path,size_mb&limit=2000',{headers:{apikey:SBK,Authorization:'Bearer '+t}});
+  if(!r.ok)throw new Error(r.status);const a=await r.json();BK.rows={};a.forEach(x=>BK.rows[x.id]=x);BK.loaded=true;BK.msg=''}catch(e){BK.msg='تعذّر جلب قائمة الكتب (تأكد من الاتصال، أو أن المالك نفّذ ملف books_storage.sql)'}
+  if(bkEl.style.display==='block')paintBk()}
+function paintBk(){const own=(OWN||ownerCached());const S=stagesOf();if(!BK.stage||!S.includes(BK.stage))BK.stage=S.find(x=>get().stages.length===0)||S[0]||'';
+  const q=BK.q.trim();const list=subjsOf(BK.stage).filter(s=>!q||s.includes(q));
+  const total=Object.keys(BK.rows).length;
+  bkEl.innerHTML=`<div class="hb-w"><div class="hb-top"><b>📖 مكتبة الكتب</b><button type="button" class="hb-b" data-k="home">🏠 الرئيسية</button></div>
+  <div class="hb-who">اضغط اسم المادة لتحميل كتابها (PDF). ${BK.loaded?`المتوفر الآن: <b>${total}</b> كتابًا.`:'جارٍ تحميل القائمة…'}${BK.msg?`<br><span style="color:#b45309">${E(BK.msg)}</span>`:''}</div>
+  <div class="pf-c">${S.map(s=>`<button type="button" data-k="stg" data-v="${E(s)}" class="${s===BK.stage?'on':''}">${E(s)}</button>`).join('')}</div>
+  <input class="pf-i" id="bkQ" value="${E(BK.q)}" placeholder="ابحث عن مادة…" style="margin:8px 0">
+  ${list.map(s=>{const id=bkId(BK.stage,s),r=BK.rows[id],u=r?bkUrl(r):'';return `<div class="hb-who" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">${r?`<a href="${E(u)}" target="_blank" rel="noopener" download style="font-weight:800;color:var(--pri,#0b6fb3);text-decoration:none;flex:1;min-width:55%">📥 ${E(s)}${r.size_mb?' <small style="font-weight:500;color:var(--mut,#64748b)">('+Math.round(r.size_mb)+' م.ب)</small>':''}</a>`:`<b style="flex:1;min-width:55%">${E(s)}</b><span class="pf-m" style="margin:0">لم يُرفع بعد</span>`}${own?`<span style="display:flex;gap:6px;flex-wrap:wrap"><label class="hb-b" style="cursor:pointer">${BK.busy===id?'⏳ '+E(BK.pct||''):(r?'استبدال':'⬆️ رفع')}<input type="file" accept="application/pdf" data-k="up" data-v="${E(s)}" hidden></label><button type="button" class="hb-b" data-k="lnk" data-v="${E(s)}">🔗 رابط</button></span>`:''}${own&&BK.edit===id?`<div style="width:100%;display:flex;gap:6px"><input class="pf-i" id="bkU" placeholder="https://… رابط تحميل مباشر للكتاب" value="${E(r&&/^https?:/.test(r.path)?r.path:'')}"><button type="button" class="hb-b" data-k="lsv" data-v="${E(s)}">حفظ</button></div>`:''}
+  </div>`}).join('')||'<div class="pf-m">لا توجد مواد</div>'}
+  </div>`}
+function openBk(){hub.classList.remove('on');bkEl.style.display='block';document.body.style.overflow='hidden';home.style.display='none';paintBk();loadBk()}
+function closeBk(){bkEl.style.display='none';openHub()}
+bkEl.addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;const a=b.dataset.k;
+  if(a==='home'){closeBk();return}
+  if(a==='stg'){BK.stage=b.dataset.v;paintBk();bkEl.scrollTop=0;return}
+  if(a==='lnk'){const id=bkId(BK.stage,b.dataset.v);BK.edit=BK.edit===id?'':id;paintBk();return}
+  if(a==='lsv'){saveLink(BK.stage,b.dataset.v)}});
+bkEl.addEventListener('input',e=>{if(e.target.id==='bkQ'){BK.q=e.target.value;const p=e.target.selectionStart;paintBk();const x=bkEl.querySelector('#bkQ');if(x){x.focus();try{x.setSelectionRange(p,p)}catch(z){}}}});
+bkEl.addEventListener('change',e=>{const f=e.target;if(f.dataset&&f.dataset.k==='up'&&f.files&&f.files[0])uploadBk(BK.stage,f.dataset.v,f.files[0])});
+async function saveLink(st,sb){const id=bkId(st,sb),v=((bkEl.querySelector('#bkU')||{}).value||'').trim();
+  if(!/^https:\/\/[^\s]+$/.test(v)){BK.msg='اكتب رابطًا صحيحًا يبدأ بـ https://';paintBk();return}
+  try{const row={id,stage:st,subject:sb,title:sb,path:v,size_mb:null,updated_at:new Date().toISOString()};
+    const r=await fetch(SBU+'/rest/v1/book_files?on_conflict=id',{method:'POST',headers:{apikey:SBK,Authorization:'Bearer '+sessT(),'Content-Type':'application/json',Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify(row)});
+    if(!r.ok)throw new Error(r.status);BK.rows[id]=row;BK.edit='';BK.msg='✓ حُفظ رابط كتاب «'+sb+'»'}catch(e){BK.msg='تعذّر حفظ الرابط ('+e.message+')'}
+  paintBk()}
+function uploadBk(st,sb,file){const id=bkId(st,sb),path='b/'+id+'.pdf';
+  if(file.type&&file.type!=='application/pdf'&&!/\.pdf$/i.test(file.name)){BK.msg='الملف ليس PDF';paintBk();return}
+  BK.busy=id;BK.pct='0%';BK.msg='';paintBk();
+  const x=new XMLHttpRequest();x.open('POST',SBU+'/storage/v1/object/books/'+path);
+  x.setRequestHeader('apikey',SBK);x.setRequestHeader('Authorization','Bearer '+sessT());x.setRequestHeader('x-upsert','true');x.setRequestHeader('Content-Type','application/pdf');
+  x.upload.onprogress=ev=>{if(ev.lengthComputable){BK.pct=Math.round(ev.loaded/ev.total*100)+'%';const l=bkEl.querySelector('label.hb-b');}};
+  x.onerror=()=>{BK.busy='';BK.msg='انقطع الاتصال أثناء الرفع';paintBk()};
+  x.onload=async()=>{
+    if(x.status<200||x.status>=300){BK.busy='';let m='';try{m=JSON.parse(x.responseText).message||''}catch(e){}BK.msg='تعذّر الرفع ('+x.status+')'+(m?': '+m:'')+(x.status===413?' — الملف أكبر من الحد المسموح في مشروعك':'');paintBk();return}
+    try{const row={id,stage:st,subject:sb,title:sb,path,size_mb:Math.round(file.size/1048576*10)/10,updated_at:new Date().toISOString()};
+      const r=await fetch(SBU+'/rest/v1/book_files?on_conflict=id',{method:'POST',headers:{apikey:SBK,Authorization:'Bearer '+sessT(),'Content-Type':'application/json',Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify(row)});
+      if(!r.ok)throw new Error(r.status);BK.rows[id]=row;BK.msg='✓ رُفع كتاب «'+sb+'»'}catch(e){BK.msg='رُفع الملف لكن تعذّر تسجيله في القائمة ('+e.message+')'}
+    BK.busy='';paintBk()};
+  x.send(file)}
+
+}catch(err){try{console.error('hub',err)}catch(e){}}})();
 
 </script>
 <script>/*LJ-INSTALL*/
