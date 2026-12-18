@@ -55946,7 +55946,7 @@ const MADRASATI='https://schools.madrasati.sa/';
 const SBU='https://btfivowxawsxvjjptjug.supabase.co',SBK='sb_publishable_fbB82BEPTXL57ywzq6DPzA_s0g9nUxq';
 const DAYS=[['sunday','الأحد'],['monday','الاثنين'],['tuesday','الثلاثاء'],['wednesday','الأربعاء'],['thursday','الخميس']];
 const TYPES=[['study','دراسة'],['holiday','إجازة / توقف'],['exam','اختبارات']];
-const DEFS={opt:{teams:[],ov:{},blend:0,bw:{},ltype:'lesson',ex:{hw:0,enr:0,exam:0,act:0},del:'file',scope:'me',att:1,gen:'f',hwDays:'',examMin:'',notes:''},man:{},sig:'',snap:null,chg:false,tab:1,calId:'',region:'',eduDept:'',term:'',weeks:[],confirmed:false,sel:{stage:'',grade:'',subject:'',term:''},items:[],perWeek:5,dist:{},distKey:'',teacher:{name:'',g:'f'},principal:{name:'',g:'f'},title:'',mode:'auto',sched:{},slots:[],adm:{scope:'all_regions',region:'',dept:'',term:''},send:{wk:0,inc:{tasks:1,strat:1,skills:1,enrich:1,done:1,book:1,init:1,vocab:1,close:1},classes:[],sel:[],extra:{},prev:false,pdf:false}};
+const DEFS={opt:{teams:[],ov:{},blend:0,bw:{},ltype:'lesson',ex:{hw:0,enr:0,exam:0,act:0},del:'file',scope:'me',att:1,gen:'f',pref1:0,pref2:0,hwDays:'3',examDays:'3',examMin:'',notes:''},man:{},sig:'',snap:null,chg:false,tab:1,calId:'',region:'',eduDept:'',term:'',weeks:[],confirmed:false,sel:{stage:'',grade:'',subject:'',term:''},items:[],perWeek:5,dist:{},distKey:'',teacher:{name:'',g:'f'},principal:{name:'',g:'f'},title:'',mode:'auto',sched:{},slots:[],adm:{scope:'all_regions',region:'',dept:'',term:''},send:{wk:0,inc:{tasks:1,strat:1,skills:1,enrich:1,done:1,book:1,init:1,vocab:1,close:1},classes:[],sel:[],extra:{},prev:false,pdf:false}};
 function load(){let s=null;try{s=JSON.parse(localStorage.getItem(KS))}catch(e){}const r=Object.assign({},JSON.parse(JSON.stringify(DEFS)),s||{});try{(r.weeks||[]).forEach(w=>{if(w&&w.label)w.label=cleanLab(w.label)})}catch(e){}try{['init','vocab','close'].forEach(k=>{if(r.send.inc[k]===undefined)r.send.inc[k]=1});r.opt=Object.assign({},DEFS.opt,r.opt||{});r.opt.ex=Object.assign({},DEFS.opt.ex,r.opt.ex||{})}catch(e){}return r}
 let S=load(),IMG=null,DBCAL=null,CAT=null,CONT={},ov=null,busy=false;
 try{CONT=JSON.parse(localStorage.getItem(KC))||{}}catch(e){CONT={}}
@@ -56521,11 +56521,83 @@ async function loadContent(){
 }
 
 
+
+/* section3Mapper:begin */
+/* طبقة القسم ٣ في «لجاني»: تحوّل خيارات المعلم إلى حمولة موثّقة بأسماء حقول «مدرستي» للمراجعة والطباعة فقط،
+   ولا تُرسل شيئًا ولا تُطبّق شيئًا على المنصة. دالة نقية بلا اعتماد على أي إضافة أو سكربت خارجي. */
+(function(root){
+  var BLOCK=/(^|[^a-z])(behavior-checkbox|privacy-notice-checkbox|agreement|query)([^a-z]|$)/i;
+  var LT={lesson:'lesson-type-1',review:'lesson-type-2',exam:'lesson-type-3'};
+  var LTN={lesson:'درس',review:'مراجعة',exam:'اختبار'};
+  var DAYS=['sunday','monday','tuesday','wednesday','thursday'];
+  var DLAB={sunday:'الأحد',monday:'الاثنين',tuesday:'الثلاثاء',wednesday:'الأربعاء',thursday:'الخميس'};
+  function clean(o){ // يحذف عناصر الجلسة والحماية بالاسم من أي مدخل
+    if(!o||typeof o!=='object')return o;
+    if(Array.isArray(o))return o.map(clean);
+    var r={};Object.keys(o).forEach(function(k){if(!BLOCK.test(k))r[k]=clean(o[k])});return r;
+  }
+  function modeOf(opt,d){var m=(opt.ov||{})[d]||((opt.teams||[]).indexOf(d)>=0?'teams':'person');return m}
+  /* ctx: {region, week:{n,label,start,end}, opt, slots:[{w,d,p,i,lock}], items:[{id,key,t}], lessons:[{id,key,t,hasEnrich}],
+           missing:[string], titles:[string]} */
+  function buildSection3Payload(ctx){
+    ctx=clean(ctx||{});var opt=ctx.opt||{},ex=opt.ex||{},wk=ctx.week||null,missing=(ctx.missing||[]).slice(),warn=[];
+    var west=/غرب/.test(String(ctx.region||''));
+    var f={
+      region:west?'west':'general',
+      twziWeekSelector:wk?wk.n:null,
+      typeoflesson:LT[opt.ltype]||LT.lesson,
+      ifjhdnforalectforlesson:opt.pref1?1:0,
+      iffahmqiraaifitahdeer:opt.pref2?1:0,
+      motzamern:{},
+      checkbox1wagebat:ex.hw?1:0,
+      checkbox2ekhtbarat:ex.exam?1:0,
+      checkbox2enashat:ex.act?1:0,
+      checkbox2eedafia:ex.enr?1:0,
+      checkbox2ehodor:opt.att?1:0,
+      checkbox2ehodorauto:opt.att?1:0
+    };
+    DAYS.forEach(function(d){f.motzamern[d]=modeOf(opt,d)==='teams'?'motzamern1':'motzamern2'});
+    // شبكة الحصص: sel<dayIndex>-<slot> = معرّف الدرس، selr<dayIndex>-<slot> = معرّف درس الإثراء (إن وُجد)
+    var grid={},items=ctx.items||[];
+    (ctx.slots||[]).forEach(function(s){
+      if(!wk||s.w!==wk.n||s.i==null||s.i<0)return;var di=DAYS.indexOf(s.d);if(di<0)return;var it=items[s.i];if(!it)return;
+      var id=it.id||it.key;if(!id)return;grid['sel'+di+'-'+s.p]=id;
+      if(it.hasEnrich)grid['selr'+di+'-'+s.p]=id;
+    });
+    // تنبيه الاختلاف بين نوع الحصة العام وعناوين الدروس
+    var t=(ctx.titles||[]).join(' ');
+    if(opt.ltype==='lesson'&&/اختبار/.test(t))warn.push('بين دروس الأسبوع عنوان فيه «اختبار» بينما نوع الحصة العام «درس»');
+    if(opt.ltype==='lesson'&&/مراجعة/.test(t))warn.push('بين دروس الأسبوع عنوان فيه «مراجعة» بينما نوع الحصة العام «درس»');
+    if((opt.ltype==='exam')&&!ex.exam)warn.push('نوع الحصة «اختبار» دون تفعيل إضافة «اختبار»');
+    var manual=['scope:'+(opt.scope==='all'?'all':'me'),'checkbox2ehodor','checkbox2ehodorauto'];
+    var days=DAYS.map(function(d){return DLAB[d]+' '+(f.motzamern[d]==='motzamern1'?'تيمز':'حضوري')});
+    var ps=['المنطقة: '+(west?'المنطقة الغربية':'عام')];
+    if(wk)ps.push('الأسبوع: '+wk.n+(wk.start?' ('+wk.start+(wk.end?' → '+wk.end:'')+')':''));
+    ps.push('الأيام: '+days.join('، '));
+    if(opt.blend&&wk)ps.push('التعليم المدمج: أسبوع '+((opt.bw||{})[wk.n]||1));
+    ps.push('نوع الحصة: '+LTN[opt.ltype||'lesson']);
+    var exl=[['hw','واجب'],['exam','اختبار'],['act','نشاط'],['enr','إثراء']].filter(function(x){return ex[x[0]]}).map(function(x){return x[1]});
+    ps.push('الإضافات: '+(exl.join('، ')||'—'));
+    ps.push('التسليم: '+({file:'ملف',book:'كتاب',out:'خارج النظام'}[opt.del]||'ملف')+' · النطاق: '+(opt.scope==='all'?'متاح للجميع':'خاص بي'));
+    ps.push('التحضير: '+(opt.gen==='m'?'طالب':'طالبة')+(opt.att?' · رصد الحضور تلقائيًا':''));
+    if(opt.pref1)ps.push('الاختيار التلقائي لأسماء الدروس: مفعّل');
+    if(opt.pref2)ps.push('الفهم القرائي في التحضير: مفعّل');
+    if(opt.hwDays)ps.push('مهلة الواجب: '+opt.hwDays+' أيام');
+    if(opt.examDays)ps.push('مهلة الاختبار: '+opt.examDays+' أيام');
+    if(opt.examMin)ps.push('مدة الاختبار: '+opt.examMin+' دقيقة');
+    if(opt.notes)ps.push('تعليمات المعلم: '+opt.notes);
+    return clean({valid:missing.length===0,missing:missing,warnings:warn,fields:f,grid:grid,manualConfirm:manual,summary:ps.join(' | ')});
+  }
+  root.buildSection3Payload=buildSection3Payload;root.section3Clean=clean;
+  if(typeof module!=='undefined'&&module.exports)module.exports={buildSection3Payload:buildSection3Payload,clean:clean};
+})(typeof window!=='undefined'?window:globalThis);
+/* section3Mapper:end */
+
 /* ---------- خيارات المعلم/الأداة، بصمة الجدول، مراجعة ما قبل الإرسال ---------- */
 const hsh=t=>{let h=5381;for(let i=0;i<t.length;i++)h=((h<<5)+h+t.charCodeAt(i))|0;return (h>>>0).toString(36)};
 const cl=o=>JSON.parse(JSON.stringify(o==null?null:o));
 function schedSig(){
-  const r=[],wk=weekKey(),sub=S.sel.subject||'',gr=S.sel.grade||'',sec=(S.send.classes||[]).slice().sort().join('|');
+  const r=[],wk=weekKey()+'#'+(S.region||''),sub=S.sel.subject||'',gr=S.sel.grade||'',sec=(S.send.classes||[]).slice().sort().join('|');
   DAYS.forEach((d,di)=>(S.sched[d[0]]||[]).slice().sort((a,b)=>a-b).forEach(p=>r.push([wk,di,p,sub,gr,sec].join(':'))));
   return hsh(r.join(';'));
 }
@@ -56544,19 +56616,13 @@ function curWeekN(){
   if(!w)w=A.find(x=>x.start&&x.start>t)||A[0];return w.n;
 }
 const LT={lesson:'درس',review:'مراجعة',exam:'اختبار'},DL={file:'ملف',book:'كتاب',out:'خارج النظام'};
-function optSummary(w){
-  const o=S.opt,ex=[['hw','واجب'],['enr','إثراء'],['exam','اختبار'],['act','نشاط']].filter(x=>o.ex[x[0]]).map(x=>x[1]);
-  const parts=['الأيام: '+DAYS.map(d=>d[1]+' '+(dayModeOf(d[0])==='teams'?'تيمز':'حضوري')).join('، ')];
-  if(o.blend&&w)parts.push('التعليم المدمج: أسبوع '+ar(o.bw[w.n]||1));
-  parts.push('نوع الحصة: '+LT[o.ltype]);
-  parts.push('الإضافات: '+(ex.join('، ')||'—'));
-  parts.push('التسليم: '+DL[o.del]+' · النطاق: '+(o.scope==='all'?'متاح للجميع':'خاص بي'));
-  parts.push('التحضير: '+(o.gen==='m'?'طالب':'طالبة')+(o.att?' · رصد الحضور تلقائيًا':''));
-  if(o.hwDays)parts.push('مهلة الواجب: '+ar(o.hwDays)+' أيام');
-  if(o.examMin)parts.push('مدة الاختبار: '+ar(o.examMin)+' دقيقة');
-  if(o.notes)parts.push('تعليمات المعلم: '+o.notes);
-  return parts.join(' | ');
+function s3Payload(){
+  const w=sendWeek(),L=w?weekLessons(w.n):[];
+  return buildSection3Payload({region:S.region||'',week:w?{n:w.n,start:w.start,end:w.end}:null,opt:S.opt,slots:S.slots,
+    items:S.items.map(it=>({id:it.id,key:it.id,t:it.t,hasEnrich:!!(it.id&&CONT[it.id]&&pickKey(CONT[it.id],/[إا]ثراء|[إا]ثرائ/))})),
+    missing:sendCheck(),titles:L.map(x=>x.t)});
 }
+function optSummary(w){return s3Payload().summary}
 const MANF=[['init','التهيئة'],['vocab','مفردات الدرس'],['skills','مهارات التفكير'],['close','إغلاق الدرس']];
 const reOf=k=>(SEND_ITEMS.find(x=>x[0]===k)||[])[2];
 function fieldVal(x,k){const m=(S.man[x.key]||{})[k];if(m)return m;return x.id&&CONT[x.id]?pickKey(CONT[x.id],reOf(k)):''}
@@ -56566,7 +56632,7 @@ function sendCheck(){
     if(x.id&&CONT[x.id]===undefined){miss.push(x.t+': لم يُحمَّل محتوى الدرس');return}
     MANF.forEach(f=>{if(S.send.inc[f[0]]&&!fieldVal(x,f[0]))miss.push(x.t+': '+f[1])})});
   if((o.ex.hw||S.send.inc.book)&&o.ex.hw&&!o.hwDays)miss.push('مهلة الواجب بالأيام');
-  if((o.ex.exam||o.ltype==='exam')&&!o.examMin)miss.push('مدة الاختبار بالدقائق');
+  if((o.ex.exam||o.ltype==='exam')&&!o.examDays)miss.push('مهلة الاختبار بالأيام');
   return miss;
 }
 function topBar(){
@@ -56592,6 +56658,8 @@ function optsView(){
   <label class="pp-f">نطاق المهام</label>${sel('scope',[['me','خاص بي'],['all','متاح للجميع']],o.scope)}
   <label class="pp-f">نوع التحضير</label>${sel('gen',[['f','طالبة'],['m','طالب']],o.gen)}
   <label class="pp-ck"><input type="checkbox" data-a="opt" data-f="att"${o.att?' checked':''}>رصد الحضور والغياب تلقائيًا</label>
+  <label class="pp-ck"><input type="checkbox" data-a="opt" data-f="pref1"${o.pref1?' checked':''}>الاختيار التلقائي لأسماء الدروس</label>
+  <label class="pp-ck"><input type="checkbox" data-a="opt" data-f="pref2"${o.pref2?' checked':''}>الفهم القرائي في التحضير</label>
   <div class="pp-sm">الإعدادات تُحفظ على جهازك وتُدرج في ملف الخطة وفي مراجعة ما قبل الإرسال؛ ولا يطبّقها التطبيق على مدرستي من تلقاء نفسه.</div></div>`;
 }
 function toolView(){
@@ -56601,10 +56669,10 @@ function toolView(){
   <div class="pp-sm">تعبّئ الأداة من محتوى المنصة ما هو متوفر، وتبقى المربعات الفارغة لك لتكتبها قبل الإرسال.</div>
   <button type="button" class="pp-btn" data-a="savematch">حفظ الجدول ومطابقة الحصص</button>
   <button type="button" class="pp-btn sec" data-a="fillres"${L.length&&!busy?'':' disabled'}>تعبئة الموارد الجاهزة من المنصة لهذا الأسبوع</button>
-  <div style="display:flex;gap:8px"><div style="flex:1"><label class="pp-f">مهلة الواجب (أيام)</label><input class="pp-in" type="number" min="0" inputmode="numeric" data-a="opx" data-f="hwDays" value="${E(o.hwDays)}"></div><div style="flex:1"><label class="pp-f">مدة الاختبار (دقيقة)</label><input class="pp-in" type="number" min="0" inputmode="numeric" data-a="opx" data-f="examMin" value="${E(o.examMin)}"></div></div>
+  <div style="display:flex;gap:8px"><div style="flex:1"><label class="pp-f">مهلة الواجب (أيام)</label><input class="pp-in" type="number" min="0" inputmode="numeric" data-a="opx" data-f="hwDays" value="${E(o.hwDays)}"></div><div style="flex:1"><label class="pp-f">مهلة الاختبار (أيام)</label><input class="pp-in" type="number" min="0" inputmode="numeric" data-a="opx" data-f="examDays" value="${E(o.examDays)}"></div><div style="flex:1"><label class="pp-f">مدة الاختبار (دقيقة، اختياري)</label><input class="pp-in" type="number" min="0" inputmode="numeric" data-a="opx" data-f="examMin" value="${E(o.examMin)}"></div></div>
   <label class="pp-f">تعليمات المعلم</label><textarea class="pp-ta" rows="2" data-a="opx" data-f="notes">${E(o.notes)}</textarea>
   ${L.length?(loaded?L.map(x=>{const ms=MANF.filter(f=>S.send.inc[f[0]]&&!fieldVal(x,f[0])||(S.man[x.key]||{})[f[0]]&&S.send.inc[f[0]]);return ms.length?`<div class="pp-dw"><b>${E(x.t)}</b>${ms.map(f=>`<label class="pp-f">${f[1]} (اكتبها بنفسك)</label><input class="pp-in" data-a="mn" data-key="${E(x.key)}" data-f="${f[0]}" value="${E((S.man[x.key]||{})[f[0]]||'')}">`).join('')}</div>`:''}).join(''):'<div class="pp-sm">اضغط «تعبئة الموارد الجاهزة» لتحميل محتوى دروس هذا الأسبوع.</div>'):'<div class="pp-sm">لا دروس لهذا الأسبوع بعد.</div>'}
-  <div class="pp-sm" style="margin-top:6px;color:${miss.length?'#b45309':'#0b6b3a'}">${miss.length?'⚠ ناقص قبل الإرسال ('+ar(miss.length)+'): '+E(miss.slice(0,6).join('، '))+(miss.length>6?'…':''):'✓ لا نقص ظاهر لهذا الأسبوع'}</div></div>`;
+  <div class="pp-sm" style="margin-top:6px;color:${miss.length?'#b45309':'#0b6b3a'}">${miss.length?'⚠ ناقص قبل الإرسال ('+ar(miss.length)+'): '+(S.blocked?'<ul style="margin:4px 18px">'+miss.map(m=>'<li>'+E(m)+'</li>').join('')+'</ul>':E(miss.slice(0,6).join('، '))+(miss.length>6?'…':'')):'✓ لا نقص ظاهر لهذا الأسبوع'}</div></div>`;
 }
 function entryBadge(){
   try{
@@ -56650,13 +56718,13 @@ async function onClick(e){
   if(a==='clsdel'){const c=S.send.classes.splice(+el.dataset.i,1)[0];S.send.sel=S.send.sel.filter(x=>x!==c);save();paint();return}
   if(a==='sprev'){await loadWeekContent();S.send.prev=true;save();paint();return}
   if(a==='spdf'){
-    await loadWeekContent();{const m=sendCheck();if(m.length){toastP('أكمل الناقص أولًا من قسم الأداة: '+m[0]+(m.length>1?' (+'+ar(m.length-1)+')':''));S.tab=3;save();render();return}}const pgs=sendPages();if(!pgs.length){toastP('لا توجد دروس لهذا الأسبوع');return}
+    await loadWeekContent();{const pl=s3Payload();if(!pl.valid){S.blocked=1;toastP('أكمل الناقص أولًا من قسم الأداة: '+pl.missing[0]+(pl.missing.length>1?' (+'+ar(pl.missing.length-1)+')':''));S.tab=3;save();render();return}S.blocked=0}const pgs=sendPages();if(!pgs.length){toastP('لا توجد دروس لهذا الأسبوع');return}
     S.send.pdf=true;save();const w=sendWeek();
     try{if(typeof rptPdf==='function')await rptPdf(pgs.join(''),'الخطة_الأسبوعية_'+(w?w.n:'')+'.pdf');else window.print()}catch(err){toastP('تعذّر إنشاء الملف')}
     paint();return}
   if(a==='sendmad'){
-    await loadWeekContent();{const m=sendCheck();if(m.length){toastP('لا يمكن الإرسال قبل إكمال: '+m[0]+(m.length>1?' (+'+ar(m.length-1)+')':''));S.tab=3;save();render();return}}
-    if(!confirm('مراجعة قبل الفتح على مدرستي:\n'+optSummary(sendWeek())+'\n\nلن يُرسل شيء من تلقاء التطبيق، وسترفق الملف بنفسك. المتابعة؟'))return;
+    await loadWeekContent();const pl=s3Payload();if(!pl.valid){S.blocked=1;toastP('لا يمكن الإرسال قبل إكمال: '+pl.missing[0]+(pl.missing.length>1?' (+'+ar(pl.missing.length-1)+')':''));S.tab=3;save();render();return}S.blocked=0;
+    if(!confirm('مراجعة قبل الفتح على مدرستي:\n'+pl.summary+(pl.warnings.length?'\n\nتنبيه: '+pl.warnings.join('؛ '):'')+'\n\nيبقى تأكيد الرصد والنطاق يدويًا على مدرستي.\n\nلن يُرسل شيء من تلقاء التطبيق، وسترفق الملف بنفسك. المتابعة؟'))return;
     if(window.ReactNativeWebView)window.ReactNativeWebView.postMessage(JSON.stringify({type:'PREP_OPEN',url:MADRASATI}));
     else window.open(MADRASATI,'_blank','noopener');
     return}
@@ -56713,7 +56781,7 @@ function onChange(e){
     if(f==='teams'){const d=t.dataset.d,ix=o.teams.indexOf(d);if(t.checked&&ix<0)o.teams.push(d);if(!t.checked&&ix>=0)o.teams.splice(ix,1)}
     else if(f==='ov'){if(t.value)o.ov[t.dataset.d]=t.value;else delete o.ov[t.dataset.d]}
     else if(f==='ex')o.ex[t.dataset.k]=t.checked?1:0;
-    else if(f==='blend'||f==='att')o[f]=t.checked?1:0;
+    else if(f==='blend'||f==='att'||f==='pref1'||f==='pref2')o[f]=t.checked?1:0;
     else o[f]=t.value;
     save();paint();return}
   if(a==='swk'){S.send.wk=+t.value;S.send.prev=false;save();paint();return}
@@ -56736,7 +56804,7 @@ function open(){
   ISADM=null;checkAdmin().then(v=>{if(v&&ov&&S.tab===1)paint()});
 }
 function close(){entryBadge();if(ov)ov.classList.remove('on');document.body.style.overflow='';try{if(window.ReactNativeWebView)window.ReactNativeWebView.postMessage(JSON.stringify({type:'PREP_END'}))}catch(e){}}
-window.__prep={open,close,get S(){return S},render,distribute,parseWeeksText,recompute,setSlot,printHtml,sigCheck,schedSig,sendCheck,optSummary};
+window.__prep={open,close,get S(){return S},render,distribute,parseWeeksText,recompute,setSlot,printHtml,sigCheck,schedSig,sendCheck,optSummary,s3Payload};
 
 /* ---------- زر الدخول بجانب «وضع الطالب» ---------- */
 try{
