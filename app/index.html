@@ -55992,7 +55992,7 @@ const uniq=a=>[...new Set(a.filter(Boolean))];
 
 /* ---------- أدوات ---------- */
 const AR='٠١٢٣٤٥٦٧٨٩',ar=n=>String(n).replace(/[0-9]/g,d=>AR[+d]);
-const fmtD=d=>{if(!d)return'';const m=String(d).match(/^(\d{4})-(\d{2})-(\d{2})$/);return m?ar(m[3]+'/'+m[2]+'/'+m[1]):E(d)};
+const fmtD=d=>{if(!d)return'';const m=String(d).match(/^(\d{4})-(\d{2})-(\d{2})$/);if(!m)return E(d);let g=ar(m[3]+'/'+m[2]+'/'+m[1])+'م',h=null;try{const dt=new Date(Date.UTC(+m[1],+m[2]-1,+m[3])),x=gHij(dt);if(x)h=ar(String(x.day).padStart(2,'0')+'/'+String(x.month).padStart(2,'0')+'/'+x.year)+'هـ'}catch(e){}return h?g+' ('+h+')':g};
 const wLabel=g=>g==='m'?['المعلم','المدير']:['المعلمة','المديرة'];
 const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const activeWeeks=()=>S.weeks.filter(w=>w.on);
