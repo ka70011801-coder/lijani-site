@@ -55669,7 +55669,7 @@ const doneR=()=>S.rounds.filter(r=>r.done);
 /* ---------- الواجهة ---------- */
 function top(title){
   const rk=confirmK==='restart';
-  return `<div class="rv-top"><b>${E(title)}</b><span><button type="button" class="rv-x ${rk?'warn':''}" data-r="restart">${rk?'اضغط للتأكيد: بدء من جديد':'↺ بدء من جديد'}</button><button type="button" class="rv-x" data-r="close">✕ إغلاق</button></span></div>`;
+  return `<div class="rv-top"><b>${E(title)}</b><span><button type="button" class="rv-x ${rk?'warn':''}" data-r="restart">${rk?'اضغط للتأكيد: بدء من جديد':'↺ بدء من جديد'}</button><button type="button" class="rv-x" data-r="mz">📘 كراسة</button><button type="button" class="rv-x" data-r="close">✕ إغلاق</button></span></div>`+(window.__bdg?window.__bdg.bar():'');
 }
 function render(){
   const el=$b();if(!el||!S)return;
@@ -55865,12 +55865,13 @@ ov.addEventListener('click',e=>{
   else if(a==='review')startRound('r');
   else if(a==='more')startRound('m');
   else if(a==='rep0'){S.ph='report';save();render()}
+  else if(a==='mz'){try{window.__mz&&window.__mz.open()}catch(e){}}
   else if(a==='copy')copyRep();
   else if(a==='clrhist'){store.set(KH,[]);render()}
   else if(a==='ans'){
     const r=curRound(),q=r.qs[r.i];
     if(r.ans[r.i]!==undefined&&r.ans[r.i]!==null)return;
-    r.ans[r.i]=q.t==='mc'?+v:(v==='true');save();S.keepScroll=1;render();S.keepScroll=0}
+    r.ans[r.i]=q.t==='mc'?+v:(v==='true');try{window.__bdg&&window.__bdg.add(ok(q,r.ans[r.i])?1:0)}catch(e){}save();S.keepScroll=1;render();S.keepScroll=0}
   else if(a==='next'){const r=curRound();if(r.i<r.qs.length-1){r.i++;save();render()}else finishRound()}
   else if(a==='prev'){const r=curRound();if(r.i>0){r.i--;save();render()}}
 });
@@ -57040,7 +57041,7 @@ async function distFor(spec){
   let cand=cals.filter(r=>tmr.test(String(r.term_name||'')));
   const reg=cand.filter(r=>r.scope_type==='specific_region'&&edu&&[r.region_name].concat(String(r.education_dept||'').split(/[|،]/)).some(x=>{x=String(x||'').trim();return x&&(edu.includes(x)||x.includes(edu))}));
   cand=reg.length?reg:cand.filter(r=>r.scope_type!=='specific_region');
-  if(!cand.length)return{err:'لم يُنشر تقويم هذا الفصل بعد. يعدّه المالك من «إعداد التقويم».'};
+  if(!cand.length)return{err:'لم يُضَف التقويم في التطبيق بعد. انتظر قليلًا، أو راسل الدعم ليضيفه.'};
   const keep=S.calId;let best=null;const now=Date.now();
   try{for(const c of cand){S.calId=c.id;const w=await weeksFromDb();const ds=w.map(x=>dateOf(x.start)).filter(Boolean),de=w.map(x=>dateOf(x.end)).filter(Boolean);
     if(!w.length||!ds.length)continue;const a=Math.min(...ds),b=Math.max(...de.length?de:ds);
@@ -57671,7 +57672,7 @@ let reg='J';
 function chips(a){return a.map(n=>n===FOUR?`<div class="s"><i>📚</i>${FOUR}<small style="color:#64748b;font-weight:600">(عربي · رياضيات · علوم · إنجليزي)</small></div>`:`<div class="s"><i>${ic(n)}</i>${E(n)}</div>`).join('')}
 const SUB=['اللغة العربية (لغتي)','الرياضيات','العلوم','اللغة الإنجليزية'];
 function paint(){
-  ov.innerHTML=`<div class="w"><div class="top"><b>🎯 الاختبار المركزي</b><button type="button" class="x" data-c="x">إغلاق ✕</button></div>
+  ov.innerHTML=`<div class="w"><div class="top"><b>🎯 الاختبار المركزي</b><span><button type="button" class="x" data-c="mz">📘 كراسة</button> <button type="button" class="x" data-c="x">إغلاق ✕</button></span></div>
   <div class="nt" style="margin-top:4px">المواد المشمولة تتغيّر كل فصل دراسي وتختلف بين الإدارات، لذلك لا يحدّدها التطبيق. اختر المادة التي أعلنتها مدرستك.</div>
   <button type="button" class="go" data-c="sim" style="margin:10px 0 4px">🧪 نموذج محاكٍ تلقائي<br><small style="font-weight:600">يُولَّد من بنك الأسئلة ويُصحَّح فورًا مع تقرير بما تراجعه</small></button>
   <div class="hd">اختر المادة</div>
@@ -57680,6 +57681,7 @@ function paint(){
   <div class="p">${PAT.map(p=>`<div><em>${p[0]}</em><span>${p[1]}<small>${p[2]}</small></span></div>`).join('')}</div>
   <div class="nt">النمط يختلف من مادة لأخرى ومن عام لآخر؛ هذا مثال من ملزمة تدريب وليس نموذج الوزارة. التطبيق ليس تابعًا لوزارة التعليم.</div></div>`}
 ov.addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;const a=b.dataset.c;
+  if(a==='mz'){try{window.__mz&&window.__mz.open()}catch(e){};return}
   if(a==='x'){close();return}
   if(a==='J'||a==='M'){reg=a;paint();return}
   if(a==='sim'){close();try{window.__sim&&__sim.student()}catch(x){}return}
@@ -57865,7 +57867,7 @@ const lessonName=(b,id)=>{for(const c of b.chapters)for(const l of c.ls)if(l[0]=
 function paintS(){
   if(!so)return;const st=STAGES.filter(s=>DATA[s]);if(!SS.stage||!DATA[SS.stage])SS.stage=st.includes('سادس ابتدائي')?'سادس ابتدائي':st[0];
   const sj=Object.keys(DATA[SS.stage]).sort((a,b)=>(MAIN.test(a)?0:1)-(MAIN.test(b)?0:1));if(!SS.subj||!DATA[SS.stage][SS.subj])SS.subj=sj.find(x=>MAIN.test(x))||sj[0];
-  const b=bankOf(SS.stage,SS.subj);let h='<div class="w"><div class="tp"><b>🧪 نموذج محاكٍ للاختبار المركزي</b><button class="b" data-s="x">إغلاق</button></div>';
+  const b=bankOf(SS.stage,SS.subj);let h='<div class="w"><div class="tp"><b>🧪 نموذج محاكٍ للاختبار المركزي</b><span><button class="b" data-s="mz">📘 كراسة</button> <button class="b" data-s="x">إغلاق</button></span></div>'+(window.__bdg?window.__bdg.bar():'');
   if(!EX){
     h+='<div class="s cd">يُولَّد لك نموذج جديد في كل مرة من بنك الأسئلة، يُصحَّح على الشاشة، ثم يُبيَّن لك ما تحتاج مراجعته من الدروس. هو تدريب على نمط الاختبارات المركزية وليس نموذجًا رسميًا.</div>';
     h+='<div class="cd"><b>الصف</b><div class="ch" style="margin-top:6px">'+st.map(s=>`<button data-s="st" data-v="${E(s)}" class="${s===SS.stage?'on':''}">${E(s)}</button>`).join('')+'</div></div>';
@@ -57909,6 +57911,7 @@ function onS(e){const t=e.target.closest('[data-s]');if(!t)return;const a=t.data
   if(e.type==='change'){if(a==='ans'&&t.tagName==='SELECT'){EX.ans[+t.dataset.n]=t.value===''?undefined:+t.value}else if(a==='all'){SS.all=t.checked;LS('lj_simS',SS);paintS()}else if(a==='ls'){SS.les[v]=t.checked;LS('lj_simS',SS)}else if(a==='ans'&&t.type==='radio'){EX.ans[+t.dataset.n]=+t.value}return}
   if(e.type==='input'){if(a==='txt')EX.txt[+t.dataset.n]=t.value;return}
   if(e.type!=='click')return;
+  if(a==='mz'){try{window.__mz&&window.__mz.open()}catch(e){};return}
   if(a==='x'){clearInterval(EX&&EX.tm);so.classList.remove('on');document.body.style.overflow='';return}
   if(a==='st'){SS.stage=v;SS.subj='';SS.les={};LS('lj_simS',SS);paintS();return}
   if(a==='sj'){SS.subj=v;SS.les={};LS('lj_simS',SS);paintS();return}
@@ -57917,7 +57920,7 @@ function onS(e){const t=e.target.closest('[data-s]');if(!t)return;const a=t.data
   if(a==='go'){LS('lj_simS',SS);startS();return}
   if(a==='back'){EX=null;paintS();return}
   if(a==='ans'&&t.tagName==='BUTTON'){EX.ans[+t.dataset.n]=+v;paintS();return}
-  if(a==='fin'){gradeS();EX.done=true;const H=LS('lj_simS_hist')||[];H.push({d:new Date().toLocaleDateString('ar-SA'),stage:EX.stage,subj:EX.subj,sc:EX.res.sc,tot:EX.total});LS('lj_simS_hist',H.slice(-30));paintS();so.scrollTop=0;return}
+  if(a==='fin'){gradeS();EX.done=true;try{if(window.__bdg){let c=0;EX.items.forEach(i=>{if(i.t!=='es'&&EX.ans[i.no]===i.a)c++});if(!EX.__aw){EX.__aw=1;window.__bdg.add(c)}}}catch(e){}const H=LS('lj_simS_hist')||[];H.push({d:new Date().toLocaleDateString('ar-SA'),stage:EX.stage,subj:EX.subj,sc:EX.res.sc,tot:EX.total});LS('lj_simS_hist',H.slice(-30));paintS();so.scrollTop=0;return}
   if(a==='eg'){EX.eg[+t.dataset.n]=+v;gradeS();const H=LS('lj_simS_hist')||[];if(H.length){H[H.length-1].sc=EX.res.sc;LS('lj_simS_hist',H)}paintS();return}}
 function openS(pre){css();if(!so){so=document.createElement('div');so.id='ljSimS';so.className='';document.body.appendChild(so);so.style.cssText='position:fixed;inset:0;z-index:9860;background:var(--bg,#f4f7fb);overflow:auto;direction:rtl;padding:12px 10px 70px;display:none';
   ['click','change','input'].forEach(ev=>so.addEventListener(ev,onS));const st=document.createElement('style');st.textContent='#ljSimS.on{display:block!important}#ljSimS .w{max-width:640px;margin:0 auto}#ljSimS .cd{background:var(--card,#fff);border:1px solid var(--line,#dde3ea);border-radius:12px;padding:10px;margin:8px 0}#ljSimS .tp{display:flex;justify-content:space-between;align-items:center;font-size:1.1em}#ljSimS .ch{display:flex;flex-wrap:wrap;gap:6px}#ljSimS .ch button{border:1.5px solid var(--line,#cfd8e3);background:var(--card,#fff);border-radius:10px;padding:6px 12px;font:inherit;cursor:pointer}#ljSimS .ch button.on{background:var(--pri,#0b6fb3);color:#fff;border-color:var(--pri,#0b6fb3)}#ljSimS .b{border:1.5px solid var(--pri,#0b6fb3);background:var(--card,#fff);color:var(--pri,#0b6fb3);border-radius:10px;padding:9px 12px;font:inherit;font-weight:700;cursor:pointer;margin:3px}#ljSimS .b.p{background:var(--pri,#0b6fb3);color:#fff}#ljSimS .g{display:flex;flex-wrap:wrap;justify-content:center}#ljSimS .s{font-size:.88em;line-height:1.8;color:var(--mut,#475569)}#ljSimS .op{display:block;padding:5px 2px;font-size:.95em}#ljSimS textarea{width:100%;box-sizing:border-box;margin-top:6px;padding:8px;border:1px solid #cfd8e3;border-radius:8px;font:inherit}#ljSimS .ls label{display:flex;gap:6px;align-items:center;margin:3px 0}';document.head.appendChild(st)}
@@ -58085,6 +58088,38 @@ function openM(){css();if(!mo){mo=document.createElement('div');mo.id='ljMz';doc
 window.__mz={open:openM,build:mzBuild,pages:mzPages,MZ:()=>MZ};
 window.__tq={open:openT,parse:parseBatch};
 window.__sim={student:openS,pagesOf,sheetPages,make:()=>make(),get out(){return OUT},open(){css();if(!ov){ov=document.createElement('div');ov.id='ljSim';document.body.appendChild(ov);ov.addEventListener('click',onClick);ov.addEventListener('input',onIn);ov.addEventListener('change',onIn)}ov.classList.add('on');document.body.style.overflow='hidden';paint()}};
+})();
+/* المعاينة تُفتح فوق أي شاشة (محاكي/مركزي/كراسة) */
+(function(){const o=window.__schoolPreview;if(typeof o!=='function'||o.__z)return;const w=function(){const r=o.apply(this,arguments);try{const l=[...document.querySelectorAll('.rolov')].pop();if(l)l.style.zIndex=99990}catch(e){}return r};w.__z=1;window.__schoolPreview=w})();
+/* ===== شارات الطالب: تتدرج بحسب عدد الإجابات الصحيحة (محفوظة على الجهاز) ===== */
+(function(){if(window.__bdg)return;
+const LV=[[0,'مبتدئ','🌱','#64748b'],[20,'مجتهد','⭐','#0d9488'],[60,'متقدم','🏅','#2563eb'],[150,'متميز','🥇','#d97706'],[300,'متقن','🏆','#7c3aed']];
+const g=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:v}catch(e){return d}},sv=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+const E=x=>String(x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const pts=()=>+g('lj_stu_pts',0)||0,nm=()=>g('lj_stu_name','');
+const lvl=p=>{let i=0;LV.forEach((l,j)=>{if(p>=l[0])i=j});return i};
+function nxt(p){const i=lvl(p);return i<LV.length-1?{n:LV[i+1],left:LV[i+1][0]-p,pc:Math.round((p-LV[i][0])*100/(LV[i+1][0]-LV[i][0]))}:null}
+function msg(p){const x=nxt(p);if(!x)return 'وصلت إلى أعلى مستوى «متقن» 🏆 حافظ على تميّزك وساعد زملاءك!';
+  return (p===0?'ابدأ بأول إجابة صحيحة!':'أحسنت، واصل!')+' باقي '+x.left+' إجابة صحيحة لتصل إلى «'+x.n[1]+'» '+x.n[2]}
+function css(){if(document.getElementById('bdgCss'))return;const s=document.createElement('style');s.id='bdgCss';
+  s.textContent='.bdgb{display:flex;align-items:center;gap:8px;margin:6px 0 10px;padding:7px 12px;border-radius:14px;border:2px solid var(--c,#64748b);background:var(--card,#fff);cursor:pointer;direction:rtl;font-family:inherit}.bdgb .ic{font-size:26px;line-height:1}.bdgb .nm{font-weight:800;font-size:15px}.bdgb .lv{font-weight:800;font-size:12px;color:#fff;background:var(--c,#64748b);padding:2px 10px;border-radius:20px}.bdgb .pt{margin-inline-start:auto;font-size:12px;opacity:.75}.bdgb .pr{height:5px;border-radius:5px;background:#0001;overflow:hidden;width:100%;margin-top:4px}.bdgb .pr i{display:block;height:100%;background:var(--c,#64748b)}#ljBdg{position:fixed;inset:0;z-index:99995;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:14px;direction:rtl}#ljBdg .bx{background:var(--card,#fff);color:var(--tx,#16202c);border-radius:16px;padding:16px;width:min(420px,96vw);max-height:92vh;overflow:auto}#ljBdg input{width:100%;box-sizing:border-box;padding:9px;border:1px solid #bbb;border-radius:10px;font:inherit;margin:6px 0 10px}#ljBdg .lr{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:10px;margin:3px 0;font-size:14px}#ljBdg .lr.on{background:#0d948820;font-weight:800}#ljBdg .lr.off{opacity:.45}#ljBdg button{padding:9px 16px;border-radius:10px;border:0;background:#1d3557;color:#fff;font:inherit;font-weight:700;cursor:pointer;margin-top:8px}#ljBdgT{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:99996;background:#1d3557;color:#fff;padding:11px 18px;border-radius:14px;font-weight:800;font-size:15px;box-shadow:0 6px 20px #0005;direction:rtl;max-width:92vw;text-align:center}';
+  document.head.appendChild(s)}
+function bar(){css();const p=pts(),i=lvl(p),l=LV[i],x=nxt(p),n=nm();
+  return '<div class="bdgb" data-bdg="open" style="--c:'+l[3]+'"><div style="flex:1;min-width:0"><div style="display:flex;align-items:center;gap:8px"><span class="ic">'+l[2]+'</span><span class="nm">'+(n?E(n):'اضغط واكتب اسمك')+'</span><span class="lv">'+l[1]+'</span><span class="pt">'+p+' نقطة</span></div><div class="pr"><i style="width:'+(x?x.pc:100)+'%"></i></div></div></div>'}
+function refresh(){document.querySelectorAll('.bdgb').forEach(e=>{const t=document.createElement('div');t.innerHTML=bar();e.replaceWith(t.firstChild)})}
+function toast(t){let d=document.getElementById('ljBdgT');if(d)d.remove();d=document.createElement('div');d.id='ljBdgT';d.textContent=t;document.body.appendChild(d);setTimeout(()=>{d.remove()},4200)}
+function add(n){n=+n||0;if(n<=0)return;const o=pts(),old=lvl(o),p=o+n;sv('lj_stu_pts',String(p));refresh();const nl=lvl(p);
+  if(nl>old)toast('🎉 '+(nm()?nm()+'، ':'')+'ترقّيت إلى «'+LV[nl][1]+'» '+LV[nl][2]+' — أحسنت، واصل التقدّم!')}
+function panel(){css();const p=pts(),i=lvl(p);let o=document.getElementById('ljBdg');if(o)o.remove();o=document.createElement('div');o.id='ljBdg';
+  o.innerHTML='<div class="bx"><b style="font-size:17px">🎖️ شاراتي</b><div style="font-size:13px;margin-top:4px;opacity:.8">اسمك يظهر مع شارتك في الاختبارات. تتراكم النقاط من الإجابات الصحيحة وتُحفظ على هذا الجهاز.</div><label style="font-size:13px;display:block;margin-top:10px">اسمك<input id="bdgN" maxlength="30" value="'+E(nm())+'" placeholder="اكتب اسمك"></label>'
+   +LV.map((l,j)=>'<div class="lr '+(j===i?'on':j>i?'off':'')+'"><span style="font-size:22px">'+l[2]+'</span><span>'+l[1]+'</span><span style="margin-inline-start:auto;font-size:12px">من '+l[0]+' إجابة صحيحة</span></div>').join('')
+   +'<div style="margin-top:10px;font-size:14px;font-weight:700;color:'+LV[i][3]+'">'+E(msg(p))+'</div><div style="text-align:center"><button type="button" data-bdg="save">حفظ</button> <button type="button" data-bdg="close" style="background:#64748b">إغلاق</button></div></div>';
+  document.body.appendChild(o)}
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-bdg]');if(!t)return;const a=t.dataset.bdg;
+  if(a==='open'){panel();return}
+  if(a==='save'){const v=(document.getElementById('bdgN')||{}).value||'';sv('lj_stu_name',v.trim().slice(0,30));const o=document.getElementById('ljBdg');if(o)o.remove();refresh();return}
+  if(a==='close'){const o=document.getElementById('ljBdg');if(o)o.remove()}});
+window.__bdg={bar,add,pts,refresh};
 })();
 
 </script>
