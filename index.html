@@ -1,13 +1,39 @@
 <!doctype html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>تصحيح لجاني</title><meta name="description" content="تطبيق تصحيح لجاني للمعلمين">
-<link rel="stylesheet" href="/style.css"></head><body><main>
-<nav><a href="/">تصحيح لجاني</a><a href="/privacy.html">سياسة الخصوصية</a></nav>
+<title>تصحيح لجاني</title><meta name="description" content="تطبيق تصحيح لجاني للمعلمين: إعداد الاختبارات وتصحيحها وتحليل نتائج الطلاب، ويعمل على الويب والويندوز والآيفون والأندرويد.">
+<link rel="stylesheet" href="/style.css">
+<style>
+.lj-go{display:block;text-align:center;font-size:1.15em;font-weight:800;padding:16px;border-radius:14px;background:#0b6b4f;color:#fff;text-decoration:none;margin:14px 0 6px}
+.lj-go:hover{filter:brightness(1.08)}
+.lj-h{margin:20px 0 8px;font-weight:800}
+.lj-m{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.lj-m a{display:block;text-align:center;padding:14px 8px;border-radius:14px;border:2px solid #142945;color:#142945;font-weight:800;text-decoration:none;background:#fff}
+.lj-m a.soon{opacity:.55;border-style:dashed;pointer-events:none}
+.lj-m small{display:block;font-weight:400;font-size:.8em;margin-top:2px}
+.lj-ft{margin-top:22px;font-size:.9em;text-align:center}
+</style></head><body><main>
+<nav><a href="/">تصحيح لجاني</a> <a href="/privacy.html">الخصوصية</a></nav>
 
 <div class="card"><h1>تصحيح لجاني</h1>
 <p>تطبيق للمعلمين لإعداد الاختبارات وتصحيحها وتحليل نتائج الطلاب، ويعمل دون اتصال بالإنترنت في أغلب مهامه.</p>
-<p class="mut">الموقع قيد التجهيز، وسيُعلن عن روابط التحميل في المتجرين قريبًا.</p>
-<a class="btn" href="/privacy.html">سياسة الخصوصية</a></div>
-<p class="mut">للتواصل: <a href="mailto:support@lijani.org">support@lijani.org</a></p>
-</main></body></html>
+
+<a class="lj-go" href="/app/">🖥️ افتح البرنامج (متصفح / ويندوز)</a>
+<p class="mut" style="text-align:center;margin:0">يعمل مباشرة من المتصفح، ويمكن تثبيته على ويندوز من داخل البرنامج.</p>
+
+<div class="lj-h">أو حمّل تطبيق الجوال</div>
+<div class="lj-m">
+<a id="ljIos" href="#" class="soon">🍎 آيفون<small>قريبًا</small></a>
+<a id="ljAnd" href="#" class="soon">🤖 أندرويد<small>قريبًا</small></a>
+</div>
+</div>
+
+<p class="lj-ft"><a href="/privacy.html">سياسة الخصوصية</a> · التواصل: <a href="mailto:support@lijani.org">support@lijani.org</a></p>
+</main>
+<script>
+/* ضع روابط المتجرين هنا عند توفرها؛ الزر يتفعّل تلقائيًا */
+var IOS_URL='';      /* مثال: رابط TestFlight العام أو رابط App Store */
+var ANDROID_URL='';  /* مثال: رابط Google Play */
+(function(){function s(id,u,l){var a=document.getElementById(id);if(!a||!u)return;a.href=u;a.className='';a.querySelector('small').textContent=l}
+s('ljIos',IOS_URL,'تحميل للآيفون');s('ljAnd',ANDROID_URL,'تحميل للأندرويد')})();
+</script></body></html>
