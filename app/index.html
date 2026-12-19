@@ -55720,7 +55720,7 @@ function vSetup(){
 
 function curRound(){return S.rounds[S.rounds.length-1]}
 function vQuiz(){
-  const r=curRound(),i=r.i,q=r.qs[i],m=lm(),fb=r.k==='r';
+  const r=curRound(),i=r.i,q=r.qs[i],m=lm(),fb=true;
   const lock=fb&&r.ans[i]!==undefined&&r.ans[i]!==null;
   const n=r.qs.length,answered=r.ans.filter(a=>a!==undefined&&a!==null).length;
   const dir=isEn()?' dir="auto"':'';
@@ -55740,9 +55740,9 @@ function vQuiz(){
     h+=`<div class="rv-fb ${g?'ok':'no'}">${g?'إجابة صحيحة، أحسنت.':'إجابة غير صحيحة. الجواب الصحيح: '+(q.t==='mc'?H(q.o[q.c]):(q.a?'صح':'خطأ'))}</div>`}
   h+=`</div><div class="bar">`;
   if(!fb&&i>0)h+=`<button type="button" class="btn sec" data-r="prev">السابق</button>`;
-  const last=i===n-1,can=fb?lock:true;
+  const last=i===n-1,can=lock||r.k==='d';
   h+=`<button type="button" class="btn grow" data-r="next" ${can?'':'disabled'}>${last?'إنهاء وعرض النتيجة':'التالي'}</button></div>`;
-  if(!fb&&(a===undefined||a===null))h+=`<p class="rv-sub" style="text-align:center">يمكنك تخطي السؤال، ويُحسب غير مجاب.</p>`;
+  if(r.k==='d'&&(a===undefined||a===null))h+=`<p class="rv-sub" style="text-align:center">يمكنك تخطي السؤال، ويُحسب غير مجاب.</p>`;
   h+=`<p class="rv-sub" style="text-align:center">أُجيب ${answered} من ${n}</p>`;
   return h;
 }
@@ -55869,7 +55869,7 @@ ov.addEventListener('click',e=>{
   else if(a==='clrhist'){store.set(KH,[]);render()}
   else if(a==='ans'){
     const r=curRound(),q=r.qs[r.i];
-    if(r.k==='r'&&r.ans[r.i]!==undefined&&r.ans[r.i]!==null)return;
+    if(r.ans[r.i]!==undefined&&r.ans[r.i]!==null)return;
     r.ans[r.i]=q.t==='mc'?+v:(v==='true');save();S.keepScroll=1;render();S.keepScroll=0}
   else if(a==='next'){const r=curRound();if(r.i<r.qs.length-1){r.i++;save();render()}else finishRound()}
   else if(a==='prev'){const r=curRound();if(r.i>0){r.i--;save();render()}}
