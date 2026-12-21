@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="description" content="اختبار إلكتروني من معلمك عبر تطبيق لجاني. أجب عن الأسئلة بالترتيب قبل انتهاء الوقت.">
+<title>اختبار لجاني</title>
+<!-- تصحيح لجاني — صفحة الطالب للاختبار الإلكتروني. توضع في موقع لجاني بالمسار q/index.html
+     فتُفتح بالرابط https://lijani.org/q/?c=الرمز وتتصل بوظيفة form-quiz في خدمة لجاني.
+     Static port of src/routes/q.$code.tsx; keep the two in step until the app is switched over. -->
+<style>
+:root{--bg:#f4f7f6;--card:#fff;--fg:#152b45;--muted:#5d6b7a;--line:#dbe3e1;--pri:#1d6b57;--pri-fg:#fff;--soft:#e6f1ee;--bad:#b3261e}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1b29;--card:#172638;--fg:#eef3f2;--muted:#a5b3c0;--line:#2b3d52;--pri:#3fa98c;--pri-fg:#06231b;--soft:#1f3a3a;--bad:#ff8a80}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;line-height:1.8;-webkit-text-size-adjust:100%}
+main{max-width:36rem;margin:0 auto;padding:24px 16px 32px;display:flex;flex-direction:column;gap:20px}
+h1,h2,p,ul{margin:0}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header div{min-width:0}
+.brand{color:var(--pri);font-size:14px;font-weight:600}
+header h1{font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.who{background:var(--soft);border-radius:999px;padding:6px 12px;font-size:14px;font-weight:500;max-width:45%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex-shrink:0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;box-shadow:0 1px 2px rgba(0,0,0,.05)}
+.center{text-align:center}
+.muted{color:var(--muted)}
+.small{font-size:14px}
+.rules{list-style:none;padding:0;margin-top:12px;font-size:15px}
+.rules li{display:flex;gap:8px;margin-top:6px}
+.rules li::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--pri);margin-top:11px;flex-shrink:0}
+label{font-weight:700;font-size:16px;display:block}
+input{width:100%;height:48px;margin-top:12px;padding:0 14px;font:inherit;font-size:16px;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:10px}
+input:focus-visible,button:focus-visible{outline:3px solid var(--pri);outline-offset:2px}
+.names{margin-top:12px;max-height:288px;overflow-y:auto;border:1px solid var(--line);border-radius:12px}
+.names button{display:block;width:100%;min-height:48px;padding:10px 16px;text-align:right;font:inherit;font-size:15px;color:var(--fg);background:none;border:0;border-bottom:1px solid var(--line);cursor:pointer}
+.names button:last-child{border-bottom:0}
+.names button[aria-selected=true]{background:var(--pri);color:var(--pri-fg);font-weight:600}
+.btn{display:block;width:100%;min-height:52px;font:inherit;font-size:16px;font-weight:700;color:var(--pri-fg);background:var(--pri);border:0;border-radius:12px;cursor:pointer}
+.btn:disabled{opacity:.5;cursor:default}
+.ghost{min-height:44px;background:none;color:var(--fg);font-weight:500}
+.err{color:var(--bad);font-size:14px;font-weight:600}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:14px;font-weight:600}
+.num{font-variant-numeric:tabular-nums}
+.bar{height:8px;background:var(--soft);border-radius:999px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--pri);border-radius:999px}
+.qtime{display:inline-block;margin-bottom:12px;padding:4px 12px;border-radius:999px;background:var(--soft);font-size:14px;font-weight:700}
+.qtime.urgent{background:var(--bad);color:#fff}
+.qtext{font-size:18px;font-weight:700;line-height:2;white-space:pre-wrap;overflow-wrap:anywhere}
+.opts{display:flex;flex-direction:column;gap:10px;margin-top:16px}
+.opt{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:12px 16px;text-align:right;font:inherit;font-size:16px;color:var(--fg);background:var(--bg);border:2px solid var(--line);border-radius:12px;cursor:pointer}
+.opt b{display:flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:50%;background:var(--soft);font-size:14px;flex-shrink:0}
+.opt span{min-width:0;flex:1;overflow-wrap:anywhere}
+.opt[aria-checked=true]{border-color:var(--pri);background:var(--soft);font-weight:600}
+.opt[aria-checked=true] b{background:var(--pri);color:var(--pri-fg)}
+.actions{position:sticky;bottom:12px;display:flex;flex-direction:column;gap:8px}
+.actions .btn:first-child{box-shadow:0 6px 16px rgba(0,0,0,.18)}
+.score{color:var(--pri);font-size:48px;font-weight:700;line-height:1.3}
+.score small{color:var(--muted);font-size:24px;font-weight:600}
+</style>
+</head>
+<body>
+<main id="app"><p class="muted center" style="padding:64px 0">جارٍ التحميل…</p></main>
+<noscript><p style="text-align:center;padding:24px">يحتاج الاختبار إلى تفعيل JavaScript في المتصفح.</p></noscript>
+<script>
+(function () {
+  "use strict";
+  var API = "https://btfivowxawsxvjjptjug.supabase.co/functions/v1/form-quiz";
+  var app = document.getElementById("app");
+  var params = new URLSearchParams(location.search);
+  var code = (params.get("c") || params.get("code") || "").trim();
+  var storageKey = "ljq:" + code;
+  var LETTERS = ["أ", "ب", "ج", "د", "هـ", "و"];
+  var START_ERRORS = {
+    not_found: "لم نجد هذا الاختبار.",
+    not_open: "لم يبدأ الاختبار بعد. انتظر حتى يبدأه معلمك.",
+    closed: "انتهى وقت هذا الاختبار.",
+    unknown_student: "لم نجدك في قائمة الفصل. تأكد مما كتبته أو راجع معلمك.",
+    taken: "سبق أن بدأ هذا الطالب الاختبار من جهاز آخر. راجع معلمك إن كان ذلك خطأ."
+  };
+
+  var quiz = null, session = null, view = null, busy = false, error = "";
+  var entryText = "", entryPicked = null, picked = null, shownIndex = -1;
+  var timers = [], poll = null;
+
+  // Every value from the server goes in as text, never as HTML.
+  function el(tag, attrs, kids) {
+    var node = document.createElement(tag);
+    for (var key in attrs || {}) {
+      var value = attrs[key];
+      if (value === null || value === undefined || value === false) continue;
+      if (key === "class") node.className = value;
+      else if (key === "text") node.textContent = value;
+      else if (key.slice(0, 2) === "on") node.addEventListener(key.slice(2), value);
+      else if (value === true) node.setAttribute(key, "");
+      else node.setAttribute(key, value);
+    }
+    (kids || []).forEach(function (kid) { if (kid) node.appendChild(kid); });
+    return node;
+  }
+
+  function call(op, input) {
+    return fetch(API, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ op: op, input: input })
+    }).then(function (response) {
+      return response.json().then(function (body) {
+        if (!response.ok) throw new Error(body && body.error || "failed");
+        return body.data;
+      });
+    });
+  }
+
+  function clock(ms) {
+    var seconds = Math.ceil(ms / 1000);
+    return Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
+  }
+  function stopTimers() { timers.forEach(clearInterval); timers = []; }
+
+  function notice(title, text, button) {
+    return el("section", { class: "card center", style: "margin-top:40px" }, [
+      el("h1", { style: "font-size:20px", text: title }),
+      el("p", { class: "muted", style: "margin-top:8px", text: text }),
+      button ? el("div", { style: "margin-top:20px" }, [button]) : null
+    ]);
+  }
+
+  function head() {
+    return el("header", null, [
+      el("div", null, [el("p", { class: "brand", text: "اختبار لجاني" }), el("h1", { text: quiz.title })]),
+      session ? el("span", { class: "who", text: session.name }) : null
+    ]);
+  }
+
+  function render() {
+    stopTimers();
+    var parts = [head()];
+    if (view && view.phase === "done") parts.push(done(view.result));
+    else if (view && view.phase === "question") parts = parts.concat(question(view));
+    else if (quiz.status === "closed") parts.push(notice("انتهى الاختبار", "أُغلق هذا الاختبار ولم يعد يستقبل إجابات."));
+    else parts = parts.concat(entry());
+    app.replaceChildren.apply(app, parts.filter(Boolean));
+    // A student who opened the link early sees the quiz start without reloading.
+    var waiting = !view && quiz.status === "draft";
+    if (waiting && !poll) {
+      poll = setInterval(function () {
+        call("publicQuiz", { code: code }).then(function (next) {
+          if (next && next.status !== quiz.status) { quiz = next; render(); }
+        }).catch(function () {});
+      }, 8000);
+    } else if (!waiting && poll) { clearInterval(poll); poll = null; }
+  }
+
+  function entry() {
+    var waiting = quiz.status === "draft";
+    var mode = quiz.identify;
+    var rules = [
+      "عدد الأسئلة: " + quiz.questionCount,
+      quiz.durationMinutes ? "مدة الاختبار: " + quiz.durationMinutes + " دقيقة من لحظة البدء" : "",
+      quiz.timedQuestions ? "لبعض الأسئلة وقت محدد، وينتقل الاختبار تلقائيًّا عند انتهائه" : "",
+      "لا يمكن الرجوع إلى السؤال بعد الانتقال منه أو تغيير إجابته",
+      "تُحسب لك محاولة واحدة فقط"
+    ].filter(Boolean);
+
+    var start = el("button", { class: "btn", style: "margin-top:16px", type: "button", onclick: submit,
+      text: waiting ? "بانتظار أن يبدأ المعلم الاختبار…" : busy ? "جارٍ البدء…" : "ابدأ الاختبار" });
+    var list = mode === "list" ? el("div", { class: "names", role: "listbox", "aria-label": "أسماء الطلاب" }) : null;
+
+    function canStart() { return mode === "list" ? entryPicked !== null : entryText.trim().length >= 3; }
+    function sync() { start.disabled = !canStart() || busy || waiting; }
+    function fill() {
+      if (!list) return;
+      var query = entryText.trim();
+      var rows = [];
+      quiz.names.forEach(function (name, index) {
+        if (query && name.indexOf(query) < 0) return;
+        rows.push(el("button", { type: "button", role: "option", "aria-selected": String(entryPicked === index), text: name,
+          onclick: function () { entryPicked = index; fill(); sync(); } }));
+      });
+      if (!rows.length) rows.push(el("p", { class: "muted small center", style: "padding:16px", text: "لا يوجد اسم مطابق." }));
+      list.replaceChildren.apply(list, rows);
+    }
+    function submit() {
+      if (!canStart() || busy || waiting) return;
+      begin(mode === "list" ? { index: entryPicked } : mode === "number" ? { number: entryText } : { name: entryText });
+    }
+
+    var input = el("input", { id: "who", value: entryText, autocomplete: "off",
+      inputmode: mode === "number" ? "numeric" : "text",
+      placeholder: mode === "list" ? "ابحث عن اسمك…" : mode === "number" ? "رقم الطالب" : "الاسم",
+      oninput: function (event) {
+        entryText = event.target.value;
+        if (mode === "list") entryPicked = null;
+        fill(); sync();
+      },
+      onkeydown: function (event) { if (event.key === "Enter") submit(); } });
+    fill(); sync();
+
+    return [
+      el("section", { class: "card" }, [
+        quiz.className ? el("p", { class: "muted small", text: quiz.className }) : null,
+        el("h2", { style: "font-size:16px;margin-top:4px", text: "قبل أن تبدأ" }),
+        el("ul", { class: "rules" }, rules.map(function (rule) { return el("li", null, [el("span", { text: rule })]); }))
+      ]),
+      el("section", { class: "card" }, [
+        el("label", { for: "who", text: mode === "list" ? "اختر اسمك" : mode === "number" ? "اكتب رقمك" : "اكتب اسمك الثلاثي" }),
+        input, list,
+        error ? el("p", { class: "err", role: "alert", style: "margin-top:12px", text: error }) : null,
+        start,
+        waiting ? el("p", { class: "muted small center", style: "margin-top:8px", text: "ستُفتح الأسئلة هنا تلقائيًّا عند بدء الاختبار." }) : null
+      ])
+    ];
+  }
+
+  function question(q) {
+    if (shownIndex !== q.index) { shownIndex = q.index; picked = null; }
+    var last = q.index + 1 === q.total;
+    var confirm = el("button", { class: "btn", type: "button", disabled: busy || picked === null,
+      onclick: function () { send(q.index, picked); },
+      text: busy ? "جارٍ الإرسال…" : error ? "إعادة الإرسال" : last ? "تأكيد وإنهاء الاختبار" : "تأكيد والانتقال للسؤال التالي" });
+    var options = q.question.options.map(function (option, i) {
+      return el("button", { class: "opt", type: "button", role: "radio", "aria-checked": String(picked === i), disabled: busy,
+        onclick: function () {
+          picked = i;
+          options.forEach(function (node, n) { node.setAttribute("aria-checked", String(n === i)); });
+          confirm.disabled = busy;
+        } }, [el("b", { text: LETTERS[i] || String(i + 1) }), el("span", { dir: "auto", text: option })]);
+    });
+
+    // When time runs out, whatever is selected is sent and the quiz moves on.
+    var fired = false;
+    function countdown(ms, node, paint) {
+      if (ms === null || ms === undefined) return;
+      var end = performance.now() + ms;
+      paint(ms);
+      var timer = setInterval(function () {
+        var left = Math.max(0, end - performance.now());
+        paint(left);
+        if (left <= 0) {
+          clearInterval(timer);
+          if (!fired) { fired = true; send(q.index, picked, true); }
+        }
+      }, 250);
+      timers.push(timer);
+    }
+    var totalNode = q.totalMsLeft !== null ? el("span", { class: "muted num", "aria-label": "الوقت المتبقي للاختبار" }) : null;
+    var timeNode = q.questionMsLeft !== null ? el("p", { class: "qtime num" }) : null;
+    countdown(q.totalMsLeft, totalNode, function (left) { totalNode.textContent = "باقي الاختبار " + clock(left); });
+    countdown(q.questionMsLeft, timeNode, function (left) {
+      timeNode.textContent = "وقت السؤال " + clock(left);
+      timeNode.classList.toggle("urgent", left <= 10000);
+    });
+
+    return [
+      el("div", { class: "row" }, [el("span", { text: "السؤال " + (q.index + 1) + " من " + q.total }), totalNode]),
+      el("div", { class: "bar", "aria-hidden": "true" }, [el("i", { style: "width:" + ((q.index + 1) / q.total) * 100 + "%" })]),
+      el("section", { class: "card" }, [
+        timeNode,
+        el("h2", { class: "qtext", dir: "auto", text: q.question.text }),
+        el("div", { class: "opts", role: "radiogroup", "aria-label": "الخيارات" }, options)
+      ]),
+      error ? el("p", { class: "err", role: "alert", text: error }) : null,
+      el("div", { class: "actions" }, [
+        confirm,
+        el("button", { class: "btn ghost", type: "button", disabled: busy, text: "تخطي السؤال دون إجابة",
+          onclick: function () { send(q.index, null); } }),
+        el("p", { class: "muted center", style: "font-size:12px", text: "لا يمكن الرجوع إلى هذا السؤال بعد الانتقال منه." })
+      ])
+    ];
+  }
+
+  function done(result) {
+    return el("section", { class: "card center", style: "margin-top:24px" }, [
+      el("h2", { style: "font-size:20px", text: "تم تسليم إجاباتك" }),
+      result ? el("p", { class: "muted", style: "margin-top:12px", text: "درجتك" }) : null,
+      result ? el("p", { class: "score num" }, [document.createTextNode(String(result.score)), el("small", { text: " من " + result.total })]) : null,
+      result ? null : el("p", { class: "muted", style: "margin-top:12px", text: "شكرًا لك. سيخبرك معلمك بنتيجتك." }),
+      el("p", { class: "muted small", style: "margin-top:16px", text: "يمكنك إغلاق هذه الصفحة الآن." })
+    ]);
+  }
+
+  function begin(who) {
+    busy = true; error = ""; render();
+    who.code = code;
+    call("startAttempt", who).then(function (result) {
+      if (!result.ok) { error = START_ERRORS[result.reason] || "تعذّر بدء الاختبار."; return; }
+      session = { attemptId: result.attemptId, token: result.token, name: result.name };
+      try { localStorage.setItem(storageKey, JSON.stringify(session)); } catch (e) { /* private mode: this tab only */ }
+      view = result.view;
+    }).catch(function () {
+      error = "تعذّر الاتصال. تحقق من الإنترنت ثم أعد المحاولة.";
+    }).then(function () { busy = false; render(); });
+  }
+
+  // A timed-out send waits for one already on its way instead of being dropped.
+  function send(index, choice, forced) {
+    if (!session) return;
+    if (busy) { if (forced) setTimeout(function () { if (view && view.phase === "question" && view.index === index) send(index, choice, true); }, 400); return; }
+    busy = true; error = ""; render();
+    call("answerAttempt", { attemptId: session.attemptId, token: session.token, index: index, choice: choice }).then(function (next) {
+      view = next;
+    }).catch(function () {
+      error = "تعذّر إرسال إجابتك. تحقق من الإنترنت ثم اضغط «إعادة الإرسال».";
+    }).then(function () { busy = false; render(); });
+  }
+
+  function failed() {
+    app.replaceChildren(notice("تعذّر فتح الاختبار", "تحقق من اتصالك بالإنترنت ثم أعد المحاولة.",
+      el("button", { class: "btn", type: "button", text: "إعادة المحاولة", onclick: function () { location.reload(); } })));
+  }
+  function missing() {
+    app.replaceChildren(notice("الرابط غير صحيح", "لم نجد اختبارًا بهذا الرابط. تأكد من الرابط الذي أرسله معلمك."));
+  }
+
+  if (code.length < 4 || code.length > 20) { missing(); return; }
+  call("publicQuiz", { code: code }).then(function (found) {
+    if (!found) { missing(); return; }
+    quiz = found;
+    document.title = quiz.title + " · اختبار لجاني";
+    // A reload or a closed tab comes back to the same question, with its timer still running.
+    var saved = null;
+    try { saved = JSON.parse(localStorage.getItem(storageKey) || "null"); } catch (e) { saved = null; }
+    if (!saved || !saved.attemptId || !saved.token) { render(); return; }
+    return call("attemptView", { attemptId: saved.attemptId, token: saved.token }).then(function (next) {
+      session = saved; view = next;
+    }).catch(function () {
+      try { localStorage.removeItem(storageKey); } catch (e) { /* private mode */ }
+    }).then(render);
+  }).catch(failed);
+})();
+</script>
+</body>
+</html>
