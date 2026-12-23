@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url>
-    <loc>https://lijani.org/</loc>
-    <changefreq>weekly</changefreq>
-    <priority>1.0</priority>
-  </url>
-  <url>
-    <loc>https://lijani.org/privacy.html</loc>
-    <changefreq>monthly</changefreq>
-    <priority>0.4</priority>
-  </url>
+  <url><loc>https://lijani.org/</loc></url>
+  <url><loc>https://lijani.org/privacy.html</loc></url>
+  <url><loc>https://lijani.org/tahdeer/</loc></url>
+  <url><loc>https://lijani.org/central-tests/</loc></url>
+  <url><loc>https://lijani.org/worksheets/</loc></url>
+  <url><loc>https://lijani.org/exams-grading/</loc></url>
+  <url><loc>https://lijani.org/attendance-madrasati/</loc></url>
+  <url><loc>https://lijani.org/student-review/</loc></url>
+  <url><loc>https://lijani.org/school-committees/</loc></url>
+  <url><loc>https://lijani.org/textbooks/</loc></url>
 </urlset>
