@@ -57240,7 +57240,7 @@ hub.addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(!b)retu
   if(a==='out'){try{LJ.logout()}catch(x){localStorage.removeItem(RKEY);location.reload()}return}
   if(a==='role'){closeHub();localStorage.removeItem(RKEY);home.style.display='none';try{LJ.showRole()}catch(x){}return}
   if(a==='dist'){openDist();return}
-  if(a==='prep'){if(!canPrep()){return}openPrep(0);return}
+  if(a==='prep'){if(window.__LJ_WEB_PUBLIC&&!new URLSearchParams(location.search).has('manual')){location.href='/tahdeer/';return}if(!canPrep()){return}openPrep(0);return}
   if(a==='exams'){closeHub();try{openBanks()}catch(x){}try{go(1)}catch(x){}window.scrollTo(0,0);return}
   if(a==='sch'){closeHub();try{__sched.open()}catch(x){}return}
   if(a==='ce'){if(window.__ce&&__ce.open){closeHub();__ce.open()}return}
