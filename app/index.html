@@ -57188,7 +57188,7 @@ function paintHub(){const p=get();
 function openHub(){hubOpened=true;hub.classList.add('on');home.style.display='none';document.body.style.overflow='hidden';paintHub();
   try{if(window.__prep&&__prep.owner)__prep.owner().then(v=>{if(v!==OWN){OWN=v;if(hub.classList.contains('on'))paintHub()}})}catch(e){}}
 function closeHub(){hub.classList.remove('on');document.body.style.overflow='';if(localStorage.getItem(RKEY)==='teacher')home.style.display='block'}
-home.onclick=openHub;window.__openDist=()=>{try{openDist()}catch(e){}};window.__openHub=openHub;
+home.onclick=()=>{if(window.__LJ_WEB_PUBLIC&&document.body.classList.contains('school')){location.assign('/');return}openHub()};window.__openDist=()=>{try{openDist()}catch(e){}};window.__openHub=openHub;
 /* ---------- بيانات المعلم ---------- */
 let PF=null;
 function paintProf(){const p=PF;const sel=p.stages.length?p.stages:[];
@@ -57266,7 +57266,7 @@ hub.addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(!b)retu
 window.__prepClosed=()=>{if(window.__hubFrom){window.__hubFrom=0;setTimeout(openHub,50)}};
 /* ---------- ربط اختيار الدور ---------- */
 document.addEventListener('click',e=>{const b=e.target.closest('#ljGate .rb[data-r]');if(!b)return;
-  if(b.dataset.r==='teacher'){localStorage.setItem(RKEY,'teacher');hubRolePending=true;setTimeout(()=>{hubRolePending=false;openHub()},300)}else{localStorage.removeItem(RKEY);home.style.display='none'}},true);
+  if(b.dataset.r==='teacher'){localStorage.setItem(RKEY,'teacher');hubRolePending=true;setTimeout(()=>{hubRolePending=false;if(!document.body.classList.contains('school'))openHub()},300)}else{localStorage.removeItem(RKEY);home.style.display='none'}},true);
 function boot(){try{if(!hubOpened&&!hubRolePending&&localStorage.getItem(RKEY)==='teacher'&&!document.querySelector('#ljGate .gt')){openHub()}}catch(e){}}
 setTimeout(boot,900);
 /* ---------- مكتبة الكتب (ملفات PDF على Supabase Storage) ---------- */
@@ -57441,7 +57441,7 @@ const role=()=>{try{return localStorage.getItem('lj_hub_role')}catch(e){return n
 let last='';
 function hello(){
   const h1=document.querySelector('h1');if(!h1||!h1.parentNode)return;
-  const p=g(),t=role()==='teacher',nm=(p.name||'').trim(),sc=(p.school||'').trim();
+  const p=document.body.classList.contains('school')?{}:g(),t=role()==='teacher',nm=(p.name||'').trim(),sc=(p.school||'').trim();
   const key=[role(),nm,sc,p.term].join('|');let el=document.getElementById('ljHello');
   if(el&&key===last&&el.previousElementSibling===h1)return;
   if(!el){el=document.createElement('div');el.id='ljHello';el.className='noprint'}
@@ -57451,7 +57451,7 @@ function hello(){
   const tm=p.term==='1'?' · الفصل الأول':p.term==='2'?' · الفصل الثاني':'';const sch=(sc?' · مدرسة <b>'+esc(sc)+'</b>':'')+tm;
   el.innerHTML='<span>👋 '+who+sch+'</span>'+(role()!=='student'?'<button type="button" id="ljHelloH">🏠 الرئيسية</button>':'');
   h1.parentNode.insertBefore(el,h1.nextSibling);
-  const b=document.getElementById('ljHelloH');if(b)b.onclick=()=>{try{if(!role())localStorage.setItem('lj_hub_role','teacher');window.__openHub&&window.__openHub()}catch(e){}};
+  const b=document.getElementById('ljHelloH');if(b)b.onclick=()=>{try{if(window.__LJ_WEB_PUBLIC&&document.body.classList.contains('school')){location.assign('/');return}window.__openHub&&window.__openHub()}catch(e){}};
 }
 setInterval(hello,1200);setTimeout(hello,300);
 })();
