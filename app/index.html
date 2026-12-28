@@ -535,7 +535,7 @@ body:has(#s4:not([hidden])):not(.examOnly):not(.rptmode):not(.sprint)>*:not(.wra
     <h2 class="pgt" id="pgTitle"></h2>
   </div>
 
-  <section id="s1">
+  <section id="s1"><button class="btn noprint" id="finalAccount" onclick="finalOMR.open(false)">تصحيح النهائي ونتائجي</button>
     <div class="card"><b>فصولي وطلابي</b>
           <p class="sub" style="margin:4px 0">اضغط طريقة الاستيراد، فتُضاف الفصول والطلاب مباشرة ويُرقَّمون تلقائيًا. اطّلع عليهم بالأسفل.</p>
           <style>.imt{flex:1;min-width:96px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:12px 6px;font:inherit;font-weight:700;cursor:pointer}.imt:active{background:var(--pri2)}.clsd{border:1px solid var(--line);border-radius:10px;padding:4px 8px;margin:6px 0;background:var(--card)}.clsd summary{cursor:pointer;display:flex;gap:8px;align-items:center}.clsd table{width:100%;border-collapse:collapse;font-size:14px;margin:6px 0}.clsd td,.clsd th{border-bottom:1px solid var(--line);padding:3px 6px;text-align:right}</style>
@@ -10451,7 +10451,7 @@ function finPages(){
   out.forEach(p=>{p.remove()});host.remove();
   return out;
 }
-// Final papers use a fixed grid in CSS pixels. Keep the key in this browser.
+// Final papers use a fixed grid in CSS pixels. Only the authenticated owner can sync their key and results.
 const finalOMR=(()=>{
  function owner(){
   try{const a=JSON.parse(localStorage.getItem('lj_sess'));return a?.user?.id||(a?.access_token&&JSON.parse(atob(a.access_token.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))).sub)||'local'}catch{return 'local'}
@@ -10459,8 +10459,63 @@ const finalOMR=(()=>{
  const prefix='lj-final-omr-v1:'+owner()+':',N=28;
  const get=id=>JSON.parse(localStorage.getItem(prefix+id)||'null');
  const all=()=>Object.keys(localStorage).filter(k=>k.startsWith(prefix)).map(k=>get(k.slice(prefix.length))).filter(Boolean).sort((a,b)=>b.time-a.time);
+ const account=owner();
+ const consentKey='lj-omr-consent-v1:'+account;
+ function enabled(){return account!=='local'&&account===owner()&&localStorage.getItem(consentKey)==='yes'}
+ function offer(){
+  if(account==='local'||owner()!==account||enabled())return;
+  if(confirm('تفعيل مزامنة النهائي مع حسابك على هذا الجهاز؟ ستُحفظ نماذج التظليل السابقة والجديدة الخاصة بحسابك ومفاتيحها ورموز الطلاب وإجاباتهم ودرجاتهم في لجاني لتصحيحها من أجهزتك. تبقى الصور على الجهاز. إلغاء للاستخدام المحلي فقط.'))localStorage.setItem(consentKey,'yes')
+ }
+ let queue=Promise.resolve();
+ async function reconcile(){
+  const check=()=>{if(!enabled()||window.__lsync?.uid()!==account)throw Error('account')};
+  check();
+  const api=async(path,opts)=>{check();const result=await window.__lsync.sb('final_omr'+path,{...opts,signal:AbortSignal.timeout(12000)});check();return result};
+  const remote=new Map();
+  let offset=0;
+  for(;;){
+   const batch=await api('?owner_id=eq.'+encodeURIComponent(account)+'&select=model_id,student,payload&order=model_id,student&limit=100&offset='+offset);
+   if(!batch.length)break;
+   for(const r of batch){
+    const data=JSON.parse(r.payload);
+    if(!remote.has(r.model_id))remote.set(r.model_id,new Map());
+    remote.get(r.model_id).set(r.student,data)
+   }
+   offset+=batch.length;if(batch.length<100)break
+  }
+  const pending=[];
+  function put(id,student,data){pending.push({owner_id:account,model_id:id,student,payload:JSON.stringify(data)})}
+  for(const id of new Set([...remote.keys(),...all().map(x=>x.id)])){
+   const items=remote.get(id)||new Map(),key=items.get(''),local=get(id);
+   if(!key&&items.size)throw Error('missing');
+   const d=local||{...key,results:[]};
+   if(key&&(key.hash!==d.hash||key.title!==d.title||JSON.stringify(key.rows)!==JSON.stringify(d.rows)))throw Error('conflict');
+   if(!key)put(id,'',{...d,results:[]});
+   const known=new Map(d.results.map(r=>[r.student,r]));
+   for(const [student,r] of items)if(student){
+    if(!known.has(student))d.results.push(r);
+    else if(JSON.stringify(known.get(student))!==JSON.stringify(r))throw Error('conflict')
+   }
+   for(const r of d.results)if(!items.has(r.student))put(id,r.student,r);
+   localStorage.setItem(prefix+id,JSON.stringify(d))
+  }
+  for(let i=0;i<pending.length;i+=100)await api('',{method:'POST',prefer:'return=minimal',body:pending.slice(i,i+100)})
+ }
+ function sync(node){
+  if(account==='local'){node.textContent='محفوظ على هذا الجهاز فقط. سجّل الدخول قبل إنشاء النموذج لمزامنته.';return Promise.resolve(false)}
+  if(!enabled()){node.textContent='المزامنة غير مفعّلة. الحفظ على هذا الجهاز فقط.';return Promise.resolve(false)}
+  node.textContent='جارٍ مزامنة النماذج والنتائج…';
+  queue=queue.then(async()=>{
+   try{await reconcile();node.textContent='تمت مزامنة النماذج والنتائج مع حسابك';return true}
+   catch(e){node.textContent=e.message==='conflict'||e.status===409?'تعارض في النموذج أو رقم الطالب. لم تُستبدل البيانات.':'لم تكتمل المزامنة. البيانات المحلية محفوظة. تحقق من الاتصال وتسجيل الدخول.';
+    const retry=document.createElement('button');retry.className='btn sec';retry.textContent='إعادة المزامنة';retry.onclick=()=>sync(node);node.append(retry);return false}
+  });
+  return queue
+ }
+ window.addEventListener('online',()=>{if(enabled()&&all().length)sync(document.querySelector('#foSync,.bubbleSync')||document.createElement('span'))});
  const letters=(r,en)=>r.tf?(en?['T','F']:['ص','خ']):(en?LETEN:LETAR).slice(0,r.n);
  function snapshot(){
+  if(owner()!==account)throw Error("تغيّر الحساب. أعد تحميل الصفحة.");
   const rows=[];
   st.exam.forEach((s,i)=>{if(['mc','tf'].includes(s.t))s.items.forEach((x,j)=>{
    const tf=s.t==='tf',n=tf?2:x.o.length,a=tf?(x.a?0:1):x.a;
@@ -10546,16 +10601,32 @@ const finalOMR=(()=>{
   }
   throw Error('لم يتطابق رمز الورقة. تحقق من النموذج وصوّر الصفحة كاملة، دون مفتاح المعلم.')
  }
- function open(current){
+ async function open(current){
   if(prefix!=='lj-final-omr-v1:'+owner()+':')return alert('تغيّر الحساب. أعد تحميل الصفحة.');
   if(window.LJ?.gate&&!LJ.gate('teacher'))return;
   let list;try{if(current)snapshot();list=all()}catch(e){alert(e.message);return}
-  if(!list.length){alert('افتح الاختبار النهائي وأنشئ ورقة تظليل الطالب أولًا على هذا الجهاز.');return}
+
+  if(document.getElementById('finalScan'))return;
+  const status=document.createElement('p');status.id='foSync';status.setAttribute('role','status');
+  const loading=document.createElement('div');loading.id='finalScan';loading.className='card noprint';loading.style.cssText='position:fixed;inset:20% 5% auto;z-index:2147483300;background:white;text-align:center;padding:22px';
+  const back=document.createElement('button');back.className='btn sec';back.textContent='رجوع';back.onclick=()=>loading.remove();
+  loading.append(status,back);document.body.append(loading);
+  offer();const ok=await sync(status);if(!loading.isConnected)return;
+  if(owner()!==account){loading.remove();return}
+  list=all();
+  if(!list.length){
+   if(ok)status.textContent='لا توجد نماذج في حسابك. أنشئ ورقة تظليل الطالب من الاختبار النهائي أولًا.';
+   else if(account==='local')status.textContent='سجّل الدخول بحساب المعلم لعرض نماذجه أو أنشئ ورقة تظليل على هذا الجهاز.';
+   else if(enabled())status.querySelector('button').onclick=()=>{loading.remove();open(current)};
+   return
+  }
+  loading.remove();
   const el=document.createElement('div');el.className='noprint';el.id='finalScan';
   el.style.cssText='position:fixed;inset:0;background:#eef4f8;z-index:2147483300;overflow:auto;direction:rtl;padding:16px;color:#142945';
-  el.innerHTML='<div class="card" style="max-width:680px;margin:auto"><button class="btn sec" id="foClose">رجوع</button><h2>تصحيح تظليل النهائي</h2><select id="foModels" style="width:100%"></select><p>صوّر جميع صفحات طالب واحد، مع ظهور المربعات الأربعة. تعالج الصور محليًا وتبقى النتائج في هذا المتصفح.</p><input id="foStudent" autocomplete="off" placeholder="رقم الطالب أو رمز مميز" maxlength="70"><div class="bar"><button id="foCamera" class="btn">فتح الكاميرا</button><label class="btn sec">رفع صورة<input type="file" accept="image/*" hidden id="foUpload"></label><input type="file" accept="image/*" capture="environment" hidden id="foCapture"></div><video muted playsinline autoplay hidden style="width:100%;max-height:50vh"></video><button id="foSnap" class="btn" hidden>التقاط وتصحيح</button><p id="foStatus" role="status"></p><div id="foScore"></div><div id="foRows"></div><div class="bar"><button class="btn" id="foSave">حفظ النتيجة</button><button class="btn sec" id="foClear">طالب جديد</button></div><details><summary>النتائج المحفوظة</summary><div id="foLog"></div></details></div>';
+  el.innerHTML='<div class="card" style="max-width:680px;margin:auto"><button class="btn sec" id="foClose">رجوع</button><h2>تصحيح تظليل النهائي</h2><select id="foModels" style="width:100%"></select><p>صوّر جميع صفحات طالب واحد، مع ظهور المربعات الأربعة. تبقى الصور على جهازك. يُحفظ رمز الطالب وإجاباته ودرجته في حسابك عند المزامنة.</p><input id="foStudent" autocomplete="off" placeholder="رقم الطالب أو رمز مميز" maxlength="70"><div class="bar"><button id="foCamera" class="btn">فتح الكاميرا</button><label class="btn sec">رفع صورة<input type="file" accept="image/*" hidden id="foUpload"></label><input type="file" accept="image/*" capture="environment" hidden id="foCapture"></div><video muted playsinline autoplay hidden style="width:100%;max-height:50vh"></video><button id="foSnap" class="btn" hidden>التقاط وتصحيح</button><p id="foStatus" role="status"></p><div id="foScore"></div><div id="foRows"></div><div class="bar"><button class="btn" id="foSave">حفظ النتيجة</button><button class="btn sec" id="foClear">طالب جديد</button></div><details><summary>النتائج المحفوظة</summary><div id="foLog"></div></details></div>';
   document.body.append(el);
   const q=id=>el.querySelector('#fo'+id),video=el.querySelector('video'),msg=t=>q('Status').textContent=t;
+  q('Models').before(status);
   for(const a of list)q('Models').add(new Option(a.title+' • '+a.id,a.id));
   if(current)q('Models').value=snapshot().id;
   let d,stream,scans=new Map(),busy=false,serial=0;
@@ -10613,10 +10684,10 @@ const finalOMR=(()=>{
    if(prefix!=='lj-final-omr-v1:'+owner()+':')return close();const latest=get(d.id);if(latest.results.some(x=>x.student===student))return msg('الرقم محفوظ لهذا النموذج. لم يتم استبدال النتيجة.');
    latest.results.push({student,...s,answers:[...scans].sort((a,b)=>a[0]-b[0]).flatMap(x=>x[1])});
    try{localStorage.setItem(prefix+d.id,JSON.stringify(latest))}catch{return msg('تعذر حفظ النتيجة. تحقق من مساحة الجهاز.')}
-   reset();msg('حُفظت نتيجة '+student+' • '+s.sum+' من '+s.max)
+   reset();sync(status);msg('حُفظت محليًا نتيجة '+student+' • '+s.sum+' من '+s.max)
   }
  }
- return {sheets,open}
+ return {sheets,open,sync,offer}
 })();
 function finalBubbles(key){return finalOMR.sheets(key)}
 function bubblePreview(key){
@@ -10626,6 +10697,7 @@ function bubblePreview(key){
  const title=key?'مفتاح المعلم المظلّل':'ورقة تظليل الطالب';
  overlay.innerHTML='<div class="bubbleTools"><b>'+title+'</b><button class="btn">طباعة / حفظ PDF</button><button class="btn sec">رجوع</button></div><div class="bubblePreview"></div>';
  const area=overlay.lastChild;document.body.append(overlay);
+ const notice=document.createElement('span');notice.className='bubbleSync';notice.setAttribute('role','status');overlay.firstChild.firstChild.after(notice);finalOMR.offer();finalOMR.sync(notice);
  const fit=()=>{const scale=Math.min(1,(area.clientWidth-16)/794);for(const page of pages)page.style.zoom=scale};
  area.append(...pages);fit();window.addEventListener('resize',fit);
  const close=()=>{window.removeEventListener('resize',fit);overlay.remove()};
@@ -13805,11 +13877,11 @@ const setTs=o=>{try{_set.call(ls,TSK,JSON.stringify(o))}catch(e){}};
 let applying=false,pushT=null,ready=false;
 async function sb(path,o){
   o=o||{};let ss=sess();if(!ss||!ss.access_token)throw new Error('nologin');
-  const go=tok=>fetch(SBU+'/rest/v1/'+path,{method:o.method||'GET',body:o.body?JSON.stringify(o.body):undefined,headers:Object.assign({apikey:SBK,Authorization:'Bearer '+tok,'Content-Type':'application/json'},o.prefer?{Prefer:o.prefer}:{})});
+  const go=tok=>fetch(SBU+'/rest/v1/'+path,{signal:o.signal,method:o.method||'GET',body:o.body?JSON.stringify(o.body):undefined,headers:Object.assign({apikey:SBK,Authorization:'Bearer '+tok,'Content-Type':'application/json'},o.prefer?{Prefer:o.prefer}:{})});
   let r=await go(ss.access_token);
   if(r.status===401&&ss.refresh_token){
     try{const t=await fetch(SBU+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:SBK,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:ss.refresh_token})});
-      const j=await t.json();if(j&&j.access_token){ss.access_token=j.access_token;if(j.refresh_token)ss.refresh_token=j.refresh_token;ss.exp=Date.now()+((j.expires_in||3600)*1000);ls.setItem('lj_sess',JSON.stringify(ss));r=await go(ss.access_token)}}catch(e){}
+      const j=await t.json();if(j&&j.access_token&&sess()?.access_token===ss.access_token){ss.access_token=j.access_token;if(j.refresh_token)ss.refresh_token=j.refresh_token;ss.exp=Date.now()+((j.expires_in||3600)*1000);ls.setItem('lj_sess',JSON.stringify(ss));r=await go(ss.access_token)}}catch(e){}
   }
   if(!r.ok){const e=new Error('HTTP '+r.status);e.status=r.status;throw e}
   const tx=await r.text();return tx?JSON.parse(tx):null;
@@ -13873,7 +13945,7 @@ function start(){
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)guard()});
   window.addEventListener('online',()=>{guard();pull()});
 }
-window.__lsync={push:push,pull:pull,guard:guard};
+window.__lsync={uid,sb,push:push,pull:pull,guard:guard};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>setTimeout(start,700));else setTimeout(start,700);
 }catch(e){window.__lsyncErr=String(e&&e.message||e)}
 })();
