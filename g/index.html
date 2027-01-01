@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src https://btfivowxawsxvjjptjug.supabase.co; base-uri 'none'; form-action 'none'">
+<title>درجاتي | لجاني</title>
+<!-- صفحة الطالب لعرض سجل المتابعة: https://lijani.org/g/#الرمز . الرمز بعد # لا يصل إلى أي خادم. -->
+<style>body{margin:0;background:#f3f6fa;color:#142945;font:17px/1.8 system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif}main{max-width:36rem;margin:auto;padding:20px 14px 40px}header{background:#142945;color:#fff;border-radius:16px;padding:14px 18px;font-weight:800}</style>
+</head>
+<body><main><header>تصحيح لجاني</header><div id="g"></div></main>
+<script>
+/* ===== رمز متابعة الطالب: تشفير البطاقة وقراءتها. مشترك بين التطبيق وصفحة lijani.org/g ===== */
+(()=>{
+'use strict';
+const AB='23456789ABCDEFGHJKMNPQRSTUVWXYZ',LEN=10,ENC=new TextEncoder();
+const E=x=>String(x==null?'':x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const b64=u=>{let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode(...u.subarray(i,i+8192));return btoa(s)};
+const unb=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+function code(){let s='';while(s.length<LEN)for(const x of crypto.getRandomValues(new Uint8Array(16)))if(x<248&&s.length<LEN)s+=AB[x%31];return s}
+const norm=t=>String(t||'').replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c)).toUpperCase().replace(/[^0-9A-Z]/g,'');
+const valid=c=>c.length===LEN&&[...c].every(x=>AB.includes(x));
+const pretty=c=>c.slice(0,5)+'-'+c.slice(5);
+/* من الرمز نشتق عنوان البطاقة ومفتاحها. الخادم يعرف العنوان وحده */
+async function derive(c){
+ if(!globalThis.crypto||!crypto.subtle)throw Error('secure');
+ const k=await crypto.subtle.importKey('raw',ENC.encode(c),'PBKDF2',false,['deriveBits']);
+ const b=new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:ENC.encode('lijani-grade-card-1'),iterations:120000},k,512));
+ return {id:[...b.subarray(0,32)].map(x=>x.toString(16).padStart(2,'0')).join(''),key:await crypto.subtle.importKey('raw',b.subarray(32),'AES-GCM',false,['encrypt','decrypt'])}
+}
+async function seal(card,d){const iv=crypto.getRandomValues(new Uint8Array(12)),x=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},d.key,ENC.encode(JSON.stringify(card)))),o=new Uint8Array(12+x.length);o.set(iv);o.set(x,12);return b64(o)}
+async function unseal(body,d){const u=unb(body);return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:u.subarray(0,12)},d.key,u.subarray(12))))}
+/* قسم: [العنوان، [[البند، القيمة]…]، إبراز السطر الأخير] */
+const section=([t,l,last])=>'<h4 style="margin:12px 0 4px">'+E(t)+'</h4><table class="rp-t">'+l.map(([a,b],i)=>{const w=last&&i===l.length-1?['<b>','</b>']:['',''];return '<tr><td class="nm rp-n">'+w[0]+E(a)+w[1]+'</td><td style="width:32%">'+w[0]+E(b)+w[1]+'</td></tr>'}).join('')+'</table>';
+async function load(cfg,c){
+ const d=await derive(c),ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),20000);
+ try{
+  const r=await fetch(cfg.url+'/rest/v1/rpc/get_grade_card',{method:'POST',headers:{apikey:cfg.key,'Content-Type':'application/json'},body:JSON.stringify({p_id:d.id}),signal:ctl.signal,cache:'no-store'});
+  if(!r.ok)throw Error('HTTP '+r.status);
+  const x=(await r.json())[0];return x?{card:await unseal(x.body,d),at:x.updated_at}:null
+ }finally{clearTimeout(t)}
+}
+const css='.lg-c{background:#fff;color:#142945;border:1px solid #dbe3ee;border-radius:16px;padding:16px;margin:10px 0}.lg-c h2{margin:0;font-size:1.25em}.lg-c h4{font-size:1em}.lg-c small{color:#536579}.lg-c input{width:100%;box-sizing:border-box;font:800 24px/1.4 ui-monospace,Menlo,Consolas,monospace;letter-spacing:2px;text-align:center;direction:ltr;padding:12px 6px;border:1.5px solid #9fb0c3;border-radius:12px;background:#fff;color:#142945;margin:10px 0}.lg-c button{width:100%;border:0;border-radius:12px;background:#116653;color:#fff;font:inherit;font-weight:700;padding:13px;cursor:pointer}.lg-c button.s{background:#e4ecf5;color:#142945;margin-top:12px}.lg-c button:disabled{opacity:.6}.lg-c table{width:100%;border-collapse:collapse}.lg-c td{border:1px solid #dbe3ee;padding:9px 8px;text-align:center}.lg-c td.nm{text-align:right}.lg-e{color:#a12b36;min-height:1.6em;margin:6px 0}';
+/* واجهة الطالب داخل أي عنصر */
+function mount(el,cfg,start){
+ if(!document.getElementById('lgCss')){const s=document.createElement('style');s.id='lgCss';s.textContent=css;document.head.appendChild(s)}
+ const form=(v,err)=>{
+  el.innerHTML='<form class="lg-c"><h2>درجاتي في سجل المتابعة</h2><small>اكتب الرمز الذي أعطاك إياه معلمك.</small><input aria-label="رمز الطالب" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="14" placeholder="ABCDE-23456"><div class="lg-e" role="alert"></div><button>عرض الدرجات</button></form>';
+  const i=el.querySelector('input');i.value=v||'';el.querySelector('.lg-e').textContent=err||'';
+  el.querySelector('form').onsubmit=e=>{e.preventDefault();go(i.value)}
+ };
+ const go=async raw=>{
+  const c=norm(raw);if(!valid(c))return form(raw,'الرمز عشرة أحرف وأرقام. تأكد من كتابته كما في البطاقة.');
+  form(raw);el.querySelector('button').disabled=true;el.querySelector('button').textContent='جارٍ العرض…';
+  let x;try{x=await load(cfg,c)}catch(e){return form(raw,e.message==='secure'?'هذا المتصفح لا يدعم فتح الدرجات. جرّب متصفحًا أحدث.':'تعذّر الاتصال. تحقق من الإنترنت ثم حاول مرة أخرى.')}
+  if(!x)return form(raw,'لا توجد درجات لهذا الرمز. قد يكون المعلم أوقفه أو أصدر رمزًا جديدًا.');
+  cfg.keep?.(c);const k=x.card,day=new Date(x.at);
+  el.innerHTML='<div class="lg-c"><h2>'+E(k.n)+'</h2><small>'+E([k.c,k.s,k.t].filter(Boolean).join(' · '))+'<br>آخر تحديث: '+E(day.toLocaleDateString('ar-SA-u-ca-gregory-nu-latn',{timeZone:'Asia/Riyadh'}))+'</small>'+k.p.map(section).join('')+'<p><small>«—» لم يُرصد بعد. هذه متابعة من معلمك، والدرجة الرسمية في نظام نور.</small></p><button type="button" class="s">رمز آخر</button></div>';
+  el.querySelector('.s').onclick=()=>{cfg.keep?.('');form('')}
+ };
+ start?go(start):form('')
+}
+globalThis.LjGrades={code,norm,valid,pretty,derive,seal,unseal,section,load,mount};
+})();
+
+const show=()=>LjGrades.mount(document.getElementById('g'),{url:'https://btfivowxawsxvjjptjug.supabase.co',key:'sb_publishable_fbB82BEPTXL57ywzq6DPzA_s0g9nUxq'},location.hash.slice(1));
+addEventListener('hashchange',show);show();
+</script></body></html>
